@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>OHKAJHU — Item Sales Report</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    const firebaseConfig = {
+      apiKey:"AIzaSyA3kokvJd98E4Dxnkf2ALoVhEv-ssKio64",
+      authDomain:"item-sales-2fa70.firebaseapp.com",
+      projectId:"item-sales-2fa70",
+      storageBucket:"item-sales-2fa70.firebasestorage.app",
+      messagingSenderId:"614340024028",
+      appId:"1:614340024028:web:becbaccf838a27795f8619",
+      databaseURL:"https://item-sales-2fa70-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db  = getDatabase(app);
+    window._fbSave       = async (p)   => { await set(ref(db,'salesData'), p); };
+    window._fbLoad       = async ()    => { const s=await get(ref(db,'salesData')); return s.exists()?s.val():null; };
+    window._fbDelete     = async ()    => { await remove(ref(db,'salesData')); };
+    window._fbSaveFile   = async (k,p) => { await set(ref(db,'files/'+k), p); };
+    window._fbDeleteFile = async (k)   => { await remove(ref(db,'files/'+k)); };
+    window._fbReady = true;
+    document.dispatchEvent(new Event('fbReady'));
+  </script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f0f2f5;color:#333;display:flex;min-height:100vh;}
+
+    /* ── SIDEBAR ── */
+    .sidebar{width:230px;background:linear-gradient(180deg,#1b2838,#1e3a2f);color:#fff;display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:200;transition:width .25s;}
+    .sidebar.collapsed{width:56px;}
+    .sb-logo{padding:14px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:hidden;}
+    .logo-text{overflow:hidden;transition:opacity .2s;white-space:nowrap;}
+    .sidebar.collapsed .logo-text{opacity:0;width:0;pointer-events:none;}
+    .brand{font-size:19px;font-weight:900;color:#6dcea0;letter-spacing:1px;}
+    .brand-sub{font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px;}
+    .toggle-btn{background:rgba(255,255,255,.08);border:none;color:#fff;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+    .toggle-btn:hover{background:rgba(255,255,255,.2);}
+    .nav-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.28);padding:13px 18px 4px;white-space:nowrap;overflow:hidden;transition:opacity .2s;}
+    .sidebar.collapsed .nav-label{opacity:0;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:11px 18px;cursor:pointer;border-left:3px solid transparent;transition:all .2s;font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;white-space:nowrap;overflow:hidden;}
+    .nav-item:hover,.nav-item.active{background:rgba(255,255,255,.07);border-left-color:#6dcea0;color:#fff;}
+    .nav-item.active{background:rgba(109,206,160,.12);}
+    .ico{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+    .nav-text{transition:opacity .2s;}
+    .sidebar.collapsed .nav-text{opacity:0;width:0;overflow:hidden;}
+    .sidebar.collapsed .nav-item{padding:11px 0;justify-content:center;}
+    .nbadge{margin-left:auto;background:#e74c3c;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;transition:opacity .2s;}
+    .sidebar.collapsed .nbadge{opacity:0;width:0;padding:0;}
+    .nav-item.hi{background:rgba(109,206,160,.15);border-left-color:#6dcea0;color:#6dcea0;}
+    .nav-item.hi:hover{background:rgba(109,206,160,.25);}
+    .fb-dot{font-size:10px;margin-left:auto;transition:opacity .2s;}
+    .sidebar.collapsed .fb-dot{opacity:0;}
+    .sb-footer{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;color:rgba(255,255,255,.25);text-align:center;white-space:nowrap;overflow:hidden;transition:opacity .2s;}
+    .sidebar.collapsed .sb-footer{opacity:0;}
+
+    /* ── MAIN ── */
+    .main{margin-left:230px;flex:1;display:flex;flex-direction:column;transition:margin-left .25s;min-width:0;}
+    .main.expanded{margin-left:56px;}
+
+    /* ── TOPBAR ── */
+    .topbar{background:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 4px rgba(0,0,0,.08);position:sticky;top:0;z-index:50;}
+    .topbar h1{font-size:17px;font-weight:800;color:#1b2838;}
+    .topbar p{font-size:11px;color:#aaa;margin-top:2px;}
+    .tb-right{display:flex;align-items:center;gap:8px;}
+    .chip{background:#f0f2f5;padding:6px 12px;border-radius:8px;font-size:11px;color:#555;font-weight:600;}
+    .fb-ok{background:#e8f8f0;color:#1b6b45;}
+    .fb-err{background:#fde8e8;color:#c0392b;}
+    .fb-busy{background:#fef9ec;color:#b8860b;}
+
+    /* ── PAGES ── */
+    .page{display:none;padding:20px 24px;flex:1;}
+    .page.active{display:block;}
+    .sec{font-size:14px;font-weight:800;color:#1b2838;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+    .sec::after{content:'';flex:1;height:1px;background:#eee;margin-left:8px;}
+
+    /* ── KPI ── */
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+    .kpi{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.06);transition:transform .2s;}
+    .kpi:hover{transform:translateY(-2px);}
+    .kpi-ico{font-size:24px;margin-bottom:8px;}
+    .kpi-lbl{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+    .kpi-val{font-size:22px;font-weight:900;color:#1b2838;margin:3px 0 2px;}
+    .kpi-sub{font-size:11px;color:#bbb;}
+    .pill{display:inline-flex;font-size:11px;font-weight:700;margin-top:6px;padding:3px 8px;border-radius:20px;}
+    .pill-g{background:#e8f8f0;color:#27ae60;}
+    .pill-b{background:#eaf4fd;color:#2980b9;}
+    .pill-o{background:#fef9ec;color:#b8860b;}
+
+    /* ── SHOP CARDS ── */
+    .shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+    .shop-card{border-radius:14px;padding:16px;color:#fff;position:relative;overflow:hidden;transition:transform .2s;}
+    .shop-card:hover{transform:translateY(-2px);}
+    .shop-card::after{content:attr(data-icon);position:absolute;right:8px;bottom:-6px;font-size:46px;opacity:.17;}
+    .sc-code{font-size:10px;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:1px;}
+    .sc-name{font-size:12px;font-weight:700;margin:3px 0 2px;line-height:1.3;}
+    .sc-sales{font-size:20px;font-weight:900;margin:6px 0 3px;}
+    .sc-bar{background:rgba(255,255,255,.25);border-radius:4px;height:4px;margin-top:6px;}
+    .sc-bar-fill{background:#fff;height:100%;border-radius:4px;}
+    .sc-meta{font-size:10px;opacity:.7;}
+    .s0{background:linear-gradient(135deg,#11998e,#38ef7d);}
+    .s1{background:linear-gradient(135deg,#4facfe,#00f2fe);}
+    .s2{background:linear-gradient(135deg,#f093fb,#f5576c);}
+    .s3{background:linear-gradient(135deg,#fda085,#f6d365);}
+    .s4{background:linear-gradient(135deg,#a18cd1,#fbc2eb);}
+    .s5{background:linear-gradient(135deg,#84fab0,#8fd3f4);}
+
+    /* ── CARD ── */
+    .card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+    .card-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+    .card-title{font-size:13px;font-weight:800;color:#1b2838;}
+    .card-sub{font-size:11px;color:#bbb;margin-top:2px;}
+    .tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:700;}
+    .tag-g{background:#e8f8f0;color:#27ae60;}
+    .tag-b{background:#eaf4fd;color:#2980b9;}
+    .tag-o{background:#fef9ec;color:#b8860b;}
+    .tag-p{background:#f3eeff;color:#7c3aed;}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px;}
+
+    /* ── TABLES ── */
+    .dtbl{width:100%;border-collapse:collapse;}
+    .dtbl th{font-size:10px;font-weight:700;text-transform:uppercase;color:#bbb;padding:7px 10px;text-align:left;border-bottom:2px solid #f5f5f5;white-space:nowrap;}
+    .dtbl td{padding:9px 10px;font-size:12px;border-bottom:1px solid #f8f9fa;vertical-align:middle;}
+    .dtbl tr:last-child td{border-bottom:none;}
+    .dtbl tr:hover td{background:#fafcfb;}
+    .pbar{width:80px;background:#f0f2f5;border-radius:4px;height:6px;display:inline-block;overflow:hidden;vertical-align:middle;}
+    .pbar-fill{height:100%;border-radius:4px;}
+
+    /* ── BAR CHART ── */
+    .barchart{display:flex;flex-direction:column;gap:9px;}
+    .br-row{display:flex;align-items:center;gap:8px;}
+    .br-lbl{font-size:11px;color:#555;width:130px;text-align:right;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .br-track{flex:1;background:#f0f2f5;border-radius:6px;height:8px;overflow:hidden;}
+    .br-fill{height:100%;border-radius:6px;}
+    .br-val{font-size:11px;font-weight:700;color:#333;width:80px;text-align:right;flex-shrink:0;}
+    .sdot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;flex-shrink:0;}
+    .empty{text-align:center;padding:40px 20px;color:#ccc;font-size:13px;}
+
+    /* ── IMPORT PAGE ── */
+    .import-box{max-width:560px;margin:0 auto;}
+    .drop-zone{border:2.5px dashed #c8e6da;border-radius:16px;padding:52px 24px;text-align:center;cursor:pointer;transition:all .2s;background:#fafffe;}
+    .drop-zone:hover,.drop-zone.drag-over{border-color:#6dcea0;background:#f0fdf7;}
+    .dz-icon{font-size:52px;margin-bottom:12px;}
+    .dz-title{font-size:16px;font-weight:700;color:#1b2838;margin-bottom:6px;}
+    .dz-sub{font-size:13px;color:#aaa;}
+    .file-input{display:none;}
+    .import-result{margin-top:14px;padding:13px 16px;border-radius:10px;font-size:13px;display:none;}
+    .import-ok{background:#e8f8f0;border:1.5px solid #b7f0d6;color:#1b6b45;}
+    .import-err{background:#fde8e8;border:1.5px solid #f8c8c8;color:#c0392b;}
+    .import-opts{margin-top:16px;padding:18px;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+    .import-opts h3{font-size:13px;font-weight:800;color:#1b2838;margin-bottom:12px;}
+    .opt-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:12px;}
+    .opt-row:last-child{border-bottom:none;}
+    .opt-lbl{color:#666;}
+    .opt-val{font-weight:700;color:#1b2838;}
+
+    /* ── FILTER BAR ── */
+    .filter-bar{background:#fff;border-bottom:1px solid #eee;padding:0 24px;}
+    .filter-bar-inner{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;overflow-x:auto;padding:10px 0;scrollbar-width:thin;scrollbar-color:#ddd #fff;}
+    .filter-bar-inner::-webkit-scrollbar{height:4px;} .filter-bar-inner::-webkit-scrollbar-track{background:#fff;} .filter-bar-inner::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px;}
+    .filter-bar.hidden{display:none;}
+    .fb-lbl{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;}
+    .fb-select{padding:5px 10px;border:1.5px solid #e8e8e8;border-radius:8px;font-size:12px;color:#333;background:#fafafa;cursor:pointer;outline:none;min-width:90px;}
+    .fb-select:focus{border-color:#6dcea0;}
+    .fb-shop-wrap{position:relative;}
+    .fb-shop-btn{padding:5px 10px;border:1.5px solid #e8e8e8;border-radius:8px;font-size:12px;color:#333;background:#fafafa;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+    .fb-shop-btn.has-filter{border-color:#6dcea0;background:#e8f8f0;color:#1b6b45;font-weight:700;}
+    .fb-shop-dropdown{position:fixed;background:#fff;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:1000;min-width:180px;padding:6px 0;display:none;}
+    .fb-shop-dropdown.open{display:block;}
+    .fb-shop-item{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;font-size:12px;color:#333;}
+    .fb-shop-item:hover{background:#f5f5f5;}
+    .fb-shop-item input[type=checkbox]{accent-color:#6dcea0;width:14px;height:14px;flex-shrink:0;}
+    .fb-divider{width:1px;height:22px;background:#eee;margin:0 4px;}
+    .fb-clear{padding:5px 10px;border:1.5px solid #f0c0c0;border-radius:8px;font-size:11px;color:#c0392b;background:#fff5f5;cursor:pointer;font-weight:700;display:none;}
+    .fb-clear.show{display:block;}
+    .filter-summary{font-size:11px;color:#6dcea0;font-weight:700;background:#e8f8f0;padding:3px 8px;border-radius:20px;display:none;}
+    .filter-summary.show{display:block;}
+
+    /* ── FILE MANAGER ── */
+    .file-list{display:flex;flex-direction:column;gap:10px;}
+    .file-row{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,0,0,.05);display:flex;align-items:center;gap:14px;transition:box-shadow .2s;}
+    .file-row:hover{box-shadow:0 4px 16px rgba(0,0,0,.1);}
+    .file-row.active-file{border:2px solid #6dcea0;}
+    .file-ico{font-size:32px;flex-shrink:0;}
+    .file-info{flex:1;}
+    .file-name{font-size:14px;font-weight:700;color:#1b2838;}
+    .file-meta{font-size:11px;color:#aaa;margin-top:3px;}
+    .file-actions{display:flex;gap:8px;align-items:center;}
+    .btn{border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:opacity .2s;}
+    .btn:hover{opacity:.85;}
+    .btn-green{background:linear-gradient(135deg,#6dcea0,#3da874);color:#fff;}
+    .btn-blue{background:#3498db;color:#fff;}
+    .btn-red{background:#e74c3c;color:#fff;}
+    .btn-outline{background:#fff;border:1.5px solid #6dcea0;color:#3da874;}
+    .btn-sm{padding:5px 11px;font-size:11px;border-radius:6px;}
+    .active-badge{background:#e8f8f0;color:#1b6b45;font-size:10px;font-weight:700;padding:3px 8px;border-radius:10px;}
+    .no-files{text-align:center;padding:52px 20px;color:#ccc;}
+    .no-files .nf-ico{font-size:48px;margin-bottom:12px;}
+
+    /* ── MODAL ── */
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:none;align-items:center;justify-content:center;}
+    .modal-bg.show{display:flex;}
+    .modal{background:#fff;border-radius:16px;padding:24px;width:420px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+    .modal h2{font-size:15px;font-weight:800;color:#1b2838;margin-bottom:16px;}
+    .modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
+    .form-group{margin-bottom:14px;}
+    .form-group label{display:block;font-size:11px;font-weight:700;color:#888;text-transform:uppercase;margin-bottom:5px;}
+    .form-group input{width:100%;padding:8px 10px;border:1.5px solid #e8e8e8;border-radius:8px;font-size:13px;outline:none;}
+    .form-group input:focus{border-color:#6dcea0;}
+
+    /* ── TREND ── */
+    .trend-stat-card{background:#fff;border-radius:12px;padding:12px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:2px;min-width:130px;}
+    .trend-stat-val{font-size:16px;font-weight:900;color:#1b2838;}
+    .trend-stat-lbl{font-size:10px;font-weight:700;text-transform:uppercase;color:#bbb;}
+    .trend-dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0;}
+    .trend-legend-item{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#555;}
+    .trend-tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+    .trend-tbl th{font-size:10px;font-weight:700;text-transform:uppercase;color:#bbb;padding:9px 12px;text-align:right;border-bottom:2px solid #f5f5f5;background:#fafafa;}
+    .trend-tbl th:first-child{text-align:left;}
+    .trend-tbl td{padding:8px 12px;font-size:12px;border-bottom:1px solid #f8f9fa;text-align:right;}
+    .trend-tbl td:first-child{text-align:left;font-weight:700;color:#1b2838;}
+    .trend-tbl tr:last-child td{border-bottom:none;font-weight:800;background:#f8fffe;}
+
+    /* ── TREND TOOLTIP ── */
+    #trendTooltip .tt-date{font-size:11px;font-weight:700;color:#6dcea0;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:5px;}
+    #trendTooltip .tt-row{display:flex;align-items:center;gap:6px;padding:3px 0;}
+    #trendTooltip .tt-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+    #trendTooltip .tt-shop{flex:1;font-size:11px;color:rgba(255,255,255,.7);}
+    #trendTooltip .tt-val{font-size:12px;font-weight:800;}
+    #trendTooltip .tt-total{margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;font-size:12px;font-weight:800;}
+
+    /* ── DASH VIEW TOGGLE ── */
+    .dash-view-btn{padding:6px 14px;border:1.5px solid #e8e8e8;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;background:#fafafa;color:#aaa;transition:all .15s;}
+    .dash-view-btn.active{background:#1b6b45;color:#fff;border-color:#1b6b45;}
+    .dash-view-btn:hover:not(.active){background:#f0f0f0;color:#333;}
+
+    /* ── DASH CAT ── */
+    .dash-cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:4px;}
+    .dcat-card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05);position:relative;overflow:hidden;transition:transform .2s;}
+    .dcat-card:hover{transform:translateY(-2px);}
+    .dcat-rank{position:absolute;top:10px;right:12px;font-size:11px;font-weight:900;color:#e0e0e0;}
+    .dcat-icon{font-size:20px;margin-bottom:6px;}
+    .dcat-name{font-size:12px;font-weight:800;color:#1b2838;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:24px;}
+    .dcat-gross{font-size:16px;font-weight:900;color:#1b6b45;margin:4px 0;}
+    .dcat-pct-row{display:flex;align-items:center;gap:6px;margin-top:6px;}
+    .dcat-pct-track{flex:1;background:#f0f2f5;border-radius:4px;height:6px;overflow:hidden;}
+    .dcat-pct-fill{height:100%;border-radius:4px;transition:width .5s;}
+    .dcat-pct-lbl{font-size:11px;font-weight:800;min-width:36px;text-align:right;}
+    .dcat-sub{font-size:10px;color:#bbb;margin-top:4px;}
+
+    /* ══ PAGE: TOP ITEMS ══ */
+    .top-list{display:flex;flex-direction:column;gap:8px;}
+    .top-row{background:#fff;border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 1px 6px rgba(0,0,0,.05);border-left:4px solid #eee;transition:transform .15s;}
+    .top-row:hover{transform:translateX(3px);}
+    .top-row.rank-1{border-left-color:#f6d365;}
+    .top-row.rank-2{border-left-color:#c0c0c0;}
+    .top-row.rank-3{border-left-color:#cd7f32;}
+    .top-num{width:32px;font-size:15px;font-weight:900;color:#ddd;text-align:center;flex-shrink:0;}
+    .top-row.rank-1 .top-num{color:#e8a000;}
+    .top-row.rank-2 .top-num{color:#888;}
+    .top-row.rank-3 .top-num{color:#a0622b;}
+    .top-name{flex:1;font-size:13px;font-weight:700;color:#1b2838;min-width:0;}
+    .top-name span{display:block;font-size:11px;font-weight:400;color:#aaa;margin-top:2px;}
+    .top-bar-wrap{width:140px;flex-shrink:0;}
+    .top-bar-track{background:#f0f2f5;border-radius:6px;height:7px;overflow:hidden;}
+    .top-bar-fill{height:100%;border-radius:6px;transition:width .4s;}
+    .top-pct{font-size:10px;color:#bbb;text-align:right;margin-top:3px;}
+    .top-qty{width:64px;text-align:right;flex-shrink:0;}
+    .top-qty .q-val{font-size:13px;font-weight:800;color:#1b2838;}
+    .top-qty .q-lbl{font-size:10px;color:#bbb;}
+    .top-gross{width:90px;text-align:right;flex-shrink:0;}
+    .top-gross .g-val{font-size:13px;font-weight:900;color:#1b6b45;}
+    .top-gross .g-lbl{font-size:10px;color:#bbb;}
+
+    /* ══ PAGE: SHOPS ══ */
+    .shops-page-grid{display:flex;flex-direction:column;gap:18px;}
+    .shop-detail-card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);}
+    .sdc-header{padding:18px 22px;display:flex;align-items:center;gap:16px;}
+    .sdc-rank{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff;flex-shrink:0;}
+    .sdc-info{flex:1;}
+    .sdc-code{font-size:11px;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:1px;color:#fff;}
+    .sdc-name{font-size:16px;font-weight:900;color:#fff;margin-top:2px;}
+    .sdc-gross{font-size:24px;font-weight:900;color:#fff;}
+    .sdc-meta{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px;}
+    .sdc-body{padding:16px 22px;}
+    .sdc-progress{margin-bottom:16px;}
+    .sdc-progress-lbl{font-size:11px;color:#aaa;margin-bottom:5px;display:flex;justify-content:space-between;}
+    .sdc-progress-track{background:#f0f2f5;border-radius:6px;height:8px;overflow:hidden;}
+    .sdc-progress-fill{height:100%;border-radius:6px;}
+    .sdc-items-title{font-size:11px;font-weight:700;text-transform:uppercase;color:#bbb;letter-spacing:.5px;margin-bottom:8px;}
+    .sdc-item-row{display:flex;align-items:center;padding:7px 0;border-bottom:1px solid #f5f5f5;gap:10px;}
+    .sdc-item-row:last-child{border-bottom:none;}
+    .sdc-item-name{flex:1;font-size:12px;font-weight:600;color:#333;}
+    .sdc-item-bar{flex:1;min-width:60px;background:#f0f2f5;border-radius:4px;height:18px;overflow:hidden;position:relative;}
+    .sdc-item-bar-fill{height:100%;border-radius:4px;}
+    .sdc-item-bar-qty{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:700;color:#555;pointer-events:none;white-space:nowrap;}
+    .sdc-item-val{font-size:11px;font-weight:700;color:#1b6b45;width:72px;text-align:right;flex-shrink:0;}
+
+    /* ══ PAGE: CATEGORY ══ */
+    .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-bottom:20px;}
+    .cat-card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+    .cat-header{padding:16px 18px 14px;border-bottom:1px solid #f5f5f5;}
+    .cat-header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+    .cat-icon{font-size:22px;margin-right:8px;}
+    .cat-title{font-size:14px;font-weight:800;color:#1b2838;}
+    .cat-gross-badge{font-size:13px;font-weight:900;color:#1b6b45;background:#e8f8f0;padding:4px 10px;border-radius:20px;}
+    .cat-meta{font-size:11px;color:#bbb;}
+    .cat-pct-bar{height:4px;border-radius:2px;margin-top:8px;background:#f0f2f5;overflow:hidden;}
+    .cat-pct-fill{height:100%;border-radius:2px;}
+    .cat-body{padding:14px 18px;}
+    .cat-item-row{display:flex;align-items:center;gap:8px;padding:5px 0;}
+    .cat-item-num{font-size:10px;font-weight:700;color:#ccc;width:16px;flex-shrink:0;}
+    .cat-item-name{flex:1;font-size:12px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cat-item-bar-wrap{flex:1;min-width:60px;position:relative;}
+    .cat-item-track{background:#f0f2f5;border-radius:4px;height:18px;overflow:hidden;position:relative;}
+    .cat-item-fill{height:100%;border-radius:4px;position:relative;}
+    .cat-item-qty{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:700;color:#555;pointer-events:none;white-space:nowrap;}
+    .cat-item-val{font-size:11px;font-weight:700;color:#333;width:68px;text-align:right;flex-shrink:0;}
+
+    /* ══ PAGE: COMPARE ══ */
+    .compare-wrap{overflow-x:auto;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+    .cmp-tbl{width:100%;border-collapse:collapse;background:#fff;white-space:nowrap;}
+    .cmp-tbl th{font-size:10px;font-weight:700;text-transform:uppercase;color:#888;padding:10px 12px;border-bottom:2px solid #eee;text-align:right;background:#fafafa;}
+    .cmp-tbl th.shop-col{text-align:left;position:sticky;left:0;background:#fafafa;z-index:2;}
+    .cmp-tbl td{padding:9px 12px;font-size:12px;border-bottom:1px solid #f5f5f5;text-align:right;vertical-align:middle;}
+    .cmp-tbl td.shop-col{text-align:left;position:sticky;left:0;background:#fff;font-weight:700;z-index:1;min-width:140px;}
+    .cmp-tbl tr:hover td{filter:brightness(.97);}
+    .cmp-tbl tr.total-row td{font-weight:800;background:#f8fffe;border-top:2px solid #e0f5eb;}
+    .heat-cell{border-radius:6px;padding:5px 8px;display:inline-block;min-width:64px;text-align:right;font-weight:700;}
+    .compare-legend{display:flex;align-items:center;gap:6px;font-size:11px;color:#bbb;margin-top:10px;}
+    .legend-box{width:12px;height:12px;border-radius:3px;}
+  </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo">
+    <div class="logo-text">
+      <div class="brand">OHKAJHU</div>
+      <div class="brand-sub">Sales Report</div>
+    </div>
+    <button class="toggle-btn" id="toggleBtn">◀</button>
+  </div>
+  <nav style="flex:1;overflow-y:auto;padding-bottom:8px;">
+    <div class="nav-label">หลัก</div>
+    <a class="nav-item active" data-page="page-dashboard" href="#">
+      <span class="ico">📊</span><span class="nav-text"> Dashboard</span>
+    </a>
+    <div class="nav-label">ข้อมูล</div>
+    <a class="nav-item hi" data-page="page-import" href="#">
+      <span class="ico">⬆️</span><span class="nav-text"> นำเข้าข้อมูล</span>
+    </a>
+    <a class="nav-item" data-page="page-files" href="#">
+      <span class="ico">📁</span><span class="nav-text"> จัดการไฟล์</span>
+      <span class="nbadge" id="fileBadge">0</span>
+    </a>
+    <a class="nav-item" data-page="page-firebase" href="#">
+      <span class="ico">🔥</span><span class="nav-text"> Firebase</span>
+      <span class="fb-dot" id="fbDot">🔴</span>
+    </a>
+    <div class="nav-label">รายงาน</div>
+    <a class="nav-item" data-page="page-top" href="#">
+      <span class="ico">🏆</span><span class="nav-text"> Top รายการขาย</span>
+    </a>
+    <a class="nav-item" data-page="page-shops" href="#">
+      <span class="ico">📈</span><span class="nav-text"> ยอดขายต่อสาขา</span>
+    </a>
+    <a class="nav-item" data-page="page-category" href="#">
+      <span class="ico">🗂️</span><span class="nav-text"> หมวดหมู่</span>
+    </a>
+    <a class="nav-item" data-page="page-compare" href="#">
+      <span class="ico">📋</span><span class="nav-text"> ตารางเปรียบเทียบ</span>
+    </a>
+    <a class="nav-item" data-page="page-trend" href="#">
+      <span class="ico">📉</span><span class="nav-text"> แนวโน้มรายวัน</span>
+    </a>
+    <a class="nav-item" data-page="page-matrix" href="#">
+      <span class="ico">📋</span><span class="nav-text"> ตารางสาขา×วัน</span>
+    </a>
+  </nav>
+  <div class="sb-footer" id="sbFooter">—</div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main" id="mainArea">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <h1 id="pageTitle">OHKAJHU — Dashboard</h1>
+      <p id="pageDesc">กรุณา Import ข้อมูลก่อน หรือ Load จาก Firebase</p>
+    </div>
+    <div class="tb-right">
+      <span class="chip" id="dateChip">📅 —</span>
+      <span class="chip fb-err" id="fbChip">🔴 Firebase</span>
+    </div>
+  </div>
+
+  <!-- ══ FILTER BAR ══ -->
+  <div class="filter-bar hidden" id="filterBar">
+    <div class="filter-bar-inner">
+      <span class="fb-lbl">🔍 กรอง</span>
+
+      <div class="fb-shop-wrap">
+        <button class="fb-shop-btn" id="shopFilterBtn" onclick="toggleShopDropdown(event)">
+          🏪 <span id="shopFilterLabel">ทุกสาขา</span> ▾
+        </button>
+        <div class="fb-shop-dropdown" id="shopDropdown"></div>
+      </div>
+
+      <div class="fb-divider"></div>
+
+      <div class="fb-shop-wrap">
+        <button class="fb-shop-btn" id="catFilterBtn" onclick="toggleCatDropdown(event)">
+          🗂️ <span id="catFilterLabel">ทุก Category</span> ▾
+        </button>
+        <div class="fb-shop-dropdown" id="catDropdown" style="min-width:200px;max-height:300px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="fb-divider"></div>
+      <span class="fb-lbl">📅</span>
+
+      <select class="fb-select" id="filterYear" onchange="applyFilters()">
+        <option value="">ทุกปี</option>
+      </select>
+      <select class="fb-select" id="filterMonth" onchange="applyFilters()">
+        <option value="">ทุกเดือน</option>
+        <option value="01">ม.ค.</option><option value="02">ก.พ.</option>
+        <option value="03">มี.ค.</option><option value="04">เม.ย.</option>
+        <option value="05">พ.ค.</option><option value="06">มิ.ย.</option>
+        <option value="07">ก.ค.</option><option value="08">ส.ค.</option>
+        <option value="09">ก.ย.</option><option value="10">ต.ค.</option>
+        <option value="11">พ.ย.</option><option value="12">ธ.ค.</option>
+      </select>
+      <select class="fb-select" id="filterDay" onchange="applyFilters()">
+        <option value="">ทุกวัน</option>
+      </select>
+
+      <div class="fb-divider"></div>
+      <span class="filter-summary" id="filterSummary"></span>
+      <button class="fb-clear" id="filterClearBtn" onclick="clearFilters()">✕ ล้างตัวกรอง</button>
+    </div>
+  </div>
+
+  <!-- ══ 1. DASHBOARD (Overview) ══ -->
+  <div class="page active" id="page-dashboard">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:18px;font-weight:900;color:#1b2838;">📊 Dashboard</div>
+      <div style="display:flex;gap:6px;">
+        <button class="dash-view-btn active" id="dv-overview" onclick="setDashView('overview')">📊 ภาพรวม</button>
+        <button class="dash-view-btn" id="dv-heatmap" onclick="setDashView('heatmap')">🔥 Heat Map</button>
+        <button class="dash-view-btn" id="dv-table" onclick="setDashView('table')">📋 ตารางสรุป</button>
+      </div>
+    </div>
+
+    <!-- VIEW: OVERVIEW -->
+    <div id="dash-view-overview">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-ico">💰</div>
+        <div class="kpi-lbl">Gross Sales รวม</div>
+        <div class="kpi-val" id="k-total">฿—</div>
+        <div class="kpi-sub" id="k-total-sub">—</div>
+        <div class="pill pill-g" id="k-total-pill">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-ico">🥗</div>
+        <div class="kpi-lbl">Top รายการ</div>
+        <div class="kpi-val" id="k-item-val" style="font-size:14px;line-height:1.4;">—</div>
+        <div class="kpi-sub" id="k-item-sub">—</div>
+        <div class="pill pill-o" id="k-item-pill">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-ico">🏪</div>
+        <div class="kpi-lbl">Top สาขา</div>
+        <div class="kpi-val" id="k-shop-val">฿—</div>
+        <div class="kpi-sub" id="k-shop-sub">—</div>
+        <div class="pill pill-b" id="k-shop-pill">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-ico">📦</div>
+        <div class="kpi-lbl">Total Qty</div>
+        <div class="kpi-val" id="k-qty">—</div>
+        <div class="kpi-sub" id="k-qty-sub">—</div>
+        <div class="pill pill-g" id="k-qty-pill">—</div>
+      </div>
+    </div>
+    <div class="sec">🏪 ยอดขายแต่ละสาขา (ภาพรวม)</div>
+    <div class="shop-grid" id="shopGrid">
+      <div style="grid-column:span 3;" class="card empty">ยังไม่มีข้อมูล — กด <strong>นำเข้าข้อมูล</strong> ในแถบซ้าย</div>
+    </div>
+
+    <div class="sec">🗂️ Top Category — สัดส่วนยอดขาย</div>
+    <div id="dashCatSection">
+      <div class="card empty">—</div>
+    </div>
+    </div><!-- end dash-view-overview -->
+
+    <!-- VIEW: HEATMAP (shop × category) -->
+    <div id="dash-view-heatmap" style="display:none;">
+      <div id="dashHeatmap"><div class="card empty">—</div></div>
+    </div>
+
+    <!-- VIEW: TABLE SUMMARY -->
+    <div id="dash-view-table" style="display:none;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <span class="fb-lbl">🗂️ Category:</span>
+        <div class="fb-shop-wrap">
+          <button class="fb-shop-btn" id="dtCatFilterBtn" onclick="toggleDtCatDropdown(event)">
+            <span id="dtCatFilterLabel">ทุก Category</span> ▾
+          </button>
+          <div class="fb-shop-dropdown" id="dtCatDropdown" style="min-width:200px;max-height:300px;overflow-y:auto;"></div>
+        </div>
+      </div>
+      <div id="dashTableSummary"><div class="card empty">—</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 2. TOP ITEMS PAGE ══ -->
+  <div class="page" id="page-top">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#1b2838;">🏆 Top รายการขาย</div>
+        <div style="font-size:12px;color:#aaa;margin-top:3px;">เรียงตาม Gross Sales · ทุกรายการที่มียอดขาย</div>
+      </div>
+      <div id="topPageStats" style="text-align:right;font-size:12px;color:#aaa;"></div>
+    </div>
+    <div class="top-list" id="topList">
+      <div class="empty">ยังไม่มีข้อมูล</div>
+    </div>
+  </div>
+
+  <!-- ══ 3. SHOPS PAGE ══ -->
+  <div class="page" id="page-shops">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#1b2838;">📈 ยอดขายต่อสาขา</div>
+        <div style="font-size:12px;color:#aaa;margin-top:3px;">รายละเอียด Gross Sales และ Top รายการของแต่ละสาขา</div>
+      </div>
+      <div id="shopsPageStats" style="text-align:right;font-size:12px;color:#aaa;"></div>
+    </div>
+    <div class="shops-page-grid" id="shopDetailList">
+      <div class="card empty">ยังไม่มีข้อมูล</div>
+    </div>
+  </div>
+
+  <!-- ══ 4. CATEGORY PAGE ══ -->
+  <div class="page" id="page-category">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#1b2838;">🗂️ Top รายการขายแยกหมวดหมู่</div>
+        <div style="font-size:12px;color:#aaa;margin-top:3px;">Top รายการขายในแต่ละ Category</div>
+      </div>
+      <div id="catPageStats" style="text-align:right;font-size:12px;color:#aaa;"></div>
+    </div>
+    <div class="cat-grid" id="catGrid">
+      <div class="card empty">ยังไม่มีข้อมูล</div>
+    </div>
+  </div>
+
+  <!-- ══ 5. COMPARE PAGE ══ -->
+  <div class="page" id="page-compare">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#1b2838;">📋 ตารางเปรียบเทียบ</div>
+        <div style="font-size:12px;color:#aaa;margin-top:3px;">Gross Sales แต่ละรายการ × แต่ละสาขา · สีเข้ม = ยอดสูง</div>
+      </div>
+      <div id="cmpPageStats" style="text-align:right;font-size:12px;color:#aaa;"></div>
+    </div>
+    <div class="compare-wrap">
+      <table class="cmp-tbl" id="cmpTable">
+        <tbody><tr><td class="empty">ยังไม่มีข้อมูล</td></tr></tbody>
+      </table>
+    </div>
+    <div class="compare-legend" id="cmpLegend"></div>
+  </div>
+
+  <!-- ══ IMPORT ══ -->
+  <div class="page" id="page-import">
+    <div class="sec">⬆️ นำเข้าข้อมูล</div>
+    <div class="import-box">
+      <div class="drop-zone" id="dropZone">
+        <div class="dz-icon">📂</div>
+        <div class="dz-title">ลากไฟล์มาวางที่นี่</div>
+        <div class="dz-sub">รองรับ .xlsx / .xls / .csv · คลิกเพื่อเลือกไฟล์</div>
+        <input type="file" class="file-input" id="fileInput" accept=".xlsx,.xls,.csv"/>
+      </div>
+      <div class="import-result" id="importResult"></div>
+      <div class="import-opts" id="importOpts" style="display:none;">
+        <h3>📋 ข้อมูลที่พบ</h3>
+        <div class="opt-row"><span class="opt-lbl">ชื่อไฟล์</span><span class="opt-val" id="opt-file">—</span></div>
+        <div class="opt-row"><span class="opt-lbl">วันที่</span><span class="opt-val" id="opt-date">—</span></div>
+        <div class="opt-row"><span class="opt-lbl">จำนวน rows</span><span class="opt-val" id="opt-rows">—</span></div>
+        <div class="opt-row"><span class="opt-lbl">สาขา</span><span class="opt-val" id="opt-shops">—</span></div>
+        <div class="opt-row"><span class="opt-lbl">SKU</span><span class="opt-val" id="opt-skus">—</span></div>
+        <div style="margin-top:14px;display:flex;gap:10px;">
+          <button class="btn btn-green" onclick="applyImport()">✓ บันทึกและใช้งาน</button>
+          <button class="btn btn-outline" onclick="cancelImport()">✕ ยกเลิก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TREND PAGE ══ -->
+  <div class="page" id="page-trend">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#1b2838;">📉 แนวโน้มรายวัน</div>
+        <div style="font-size:12px;color:#aaa;margin-top:3px;">Gross Sales แต่ละสาขาแยกเป็นเส้น · เลือกรายการที่ต้องการ</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;border:1.5px solid #e8e8e8;border-radius:8px;overflow:hidden;font-size:11px;font-weight:700;">
+          <button id="metric-gross"     onclick="setTrendMetric('gross')"     style="padding:5px 11px;border:none;border-right:1px solid #eee;cursor:pointer;background:#e8f8f0;color:#1b6b45;">💰 Gross</button>
+          <button id="metric-singleQty" onclick="setTrendMetric('singleQty')" style="padding:5px 11px;border:none;border-right:1px solid #eee;cursor:pointer;background:#fff;color:#aaa;">Single Qty</button>
+          <button id="metric-inSetQty"  onclick="setTrendMetric('inSetQty')"  style="padding:5px 11px;border:none;border-right:1px solid #eee;cursor:pointer;background:#fff;color:#aaa;">In Set Qty</button>
+          <button id="metric-qty"       onclick="setTrendMetric('qty')"       style="padding:5px 11px;border:none;cursor:pointer;background:#fff;color:#aaa;">Total Qty</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <span class="fb-lbl">🗂️ Category:</span>
+      <div class="fb-shop-wrap">
+        <button class="fb-shop-btn" id="catFilterBtn" onclick="toggleCatDropdown()">
+          <span id="catFilterLabel">ทุก Category</span> ▾
+        </button>
+        <div class="fb-shop-dropdown" id="catDropdown" style="min-width:200px;max-height:300px;overflow-y:auto;"></div>
+      </div>
+      <div class="fb-divider"></div>
+      <span class="fb-lbl">🍽️ รายการ:</span>
+      <div class="fb-shop-wrap" id="trendItemWrap">
+        <button class="fb-shop-btn" id="trendItemBtn" onclick="toggleTrendItemDropdown(event)">
+          <span id="trendItemLabel">ทุกรายการ</span> ▾
+        </button>
+        <div class="fb-shop-dropdown" id="trendItemDropdown" style="min-width:300px;"></div>
+      </div>
+    </div>
+    <div id="trendPageStats" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+    <div class="card" style="padding:20px;position:relative;">
+      <canvas id="trendCanvas" style="width:100%;cursor:crosshair;"></canvas>
+      <div id="trendTooltip" style="display:none;position:absolute;background:#1b2838;color:#fff;border-radius:10px;padding:10px 14px;font-size:12px;pointer-events:none;z-index:10;min-width:160px;box-shadow:0 8px 24px rgba(0,0,0,.25);"></div>
+    </div>
+    <div id="trendLegend" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;"></div>
+    <div style="margin-top:18px;" id="trendTable"></div>
+  </div>
+
+  <!-- ══ MATRIX PAGE ══ -->
+  <div class="page" id="page-matrix">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#1b2838;">📋 ตารางสาขา × วัน</div>
+        <div style="font-size:12px;color:#aaa;margin-top:3px;">สาขาแนวตั้ง · วันที่แนวนอน · ใช้ตัวกรองเดียวกัน</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;border:1.5px solid #e8e8e8;border-radius:8px;overflow:hidden;font-size:11px;font-weight:700;margin-right:8px;">
+          <button id="mx-view-shopDate" onclick="setMatrixView('shopDate')" style="padding:5px 11px;border:none;border-right:1px solid #eee;cursor:pointer;background:#e8f8f0;color:#1b6b45;">📅 สาขา × วัน</button>
+          <button id="mx-view-itemShop" onclick="setMatrixView('itemShop')" style="padding:5px 11px;border:none;cursor:pointer;background:#fff;color:#aaa;">🍽️ รายการ × สาขา</button>
+        </div>
+        <div style="display:flex;border:1.5px solid #e8e8e8;border-radius:8px;overflow:hidden;font-size:11px;font-weight:700;">
+          <button id="mx-metric-gross"     onclick="setMatrixMetric('gross')"     style="padding:5px 11px;border:none;border-right:1px solid #eee;cursor:pointer;background:#e8f8f0;color:#1b6b45;">💰 Gross</button>
+          <button id="mx-metric-singleQty" onclick="setMatrixMetric('singleQty')" style="padding:5px 11px;border:none;border-right:1px solid #eee;cursor:pointer;background:#fff;color:#aaa;">Single Qty</button>
+          <button id="mx-metric-inSetQty"  onclick="setMatrixMetric('inSetQty')"  style="padding:5px 11px;border:none;border-right:1px solid #eee;cursor:pointer;background:#fff;color:#aaa;">In Set Qty</button>
+          <button id="mx-metric-qty"       onclick="setMatrixMetric('qty')"       style="padding:5px 11px;border:none;cursor:pointer;background:#fff;color:#aaa;">Total Qty</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <span class="fb-lbl">🗂️ Category:</span>
+      <div class="fb-shop-wrap">
+        <button class="fb-shop-btn" id="mxCatFilterBtn" onclick="toggleMxCatDropdown(event)">
+          <span id="mxCatFilterLabel">ทุก Category</span> ▾
+        </button>
+        <div class="fb-shop-dropdown" id="mxCatDropdown" style="min-width:200px;max-height:300px;overflow-y:auto;"></div>
+      </div>
+      <div class="fb-divider"></div>
+      <span class="fb-lbl">🍽️ รายการ:</span>
+      <div class="fb-shop-wrap" id="mxItemWrap">
+        <button class="fb-shop-btn" id="mxItemBtn" onclick="toggleMxItemDropdown(event)">
+          <span id="mxItemLabel">ทุกรายการ</span> ▾
+        </button>
+        <div class="fb-shop-dropdown" id="mxItemDropdown" style="min-width:300px;"></div>
+      </div>
+    </div>
+    <div id="matrixContent"></div>
+  </div>
+
+  <!-- ══ FILE MANAGER ══ -->
+  <div class="page" id="page-files">
+    <div class="sec">📁 จัดการไฟล์ที่นำเข้า</div>
+    <div id="fileList" class="file-list">
+      <div class="no-files"><div class="nf-ico">📂</div><p>ยังไม่มีไฟล์ — กด <strong>นำเข้าข้อมูล</strong></p></div>
+    </div>
+  </div>
+
+  <!-- ══ FIREBASE ══ -->
+  <div class="page" id="page-firebase">
+    <div class="sec">🔥 Firebase Realtime Database</div>
+    <div class="card" style="max-width:540px;margin-bottom:18px;">
+      <div class="card-hd"><div><div class="card-title">สถานะการเชื่อมต่อ</div></div><span id="fbStatusTag" class="tag">—</span></div>
+      <div class="opt-row"><span class="opt-lbl">Project</span><span class="opt-val">item-sales-2fa70</span></div>
+      <div class="opt-row"><span class="opt-lbl">Region</span><span class="opt-val">asia-southeast1</span></div>
+      <div class="opt-row"><span class="opt-lbl">ข้อมูลใน Firebase</span><span class="opt-val" id="fbRemoteInfo">—</span></div>
+      <div class="opt-row"><span class="opt-lbl">ข้อมูล Dashboard</span><span class="opt-val" id="fbLocalInfo">—</span></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+        <button class="btn btn-green btn-sm" onclick="fbSave()">☁️ Save ขึ้น Firebase</button>
+        <button class="btn btn-blue btn-sm" onclick="fbLoad()">⬇️ Load จาก Firebase</button>
+        <button class="btn btn-red btn-sm" onclick="fbDeleteAll()">🗑 ลบจาก Firebase</button>
+      </div>
+    </div>
+    <div class="card" style="max-width:540px;">
+      <div class="card-hd"><div class="card-title">🔒 Firebase Rules</div></div>
+      <p style="font-size:12px;color:#888;margin-bottom:10px;">ถ้าเชื่อมต่อไม่ได้ ให้ตั้ง Rules นี้ใน Firebase Console:</p>
+      <div style="background:#1b2838;color:#6dcea0;border-radius:10px;padding:14px;font-size:12px;font-family:monospace;line-height:1.7;">{
+  "rules": {".read": true,".write": true}
+}</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ══ RENAME MODAL ══ -->
+<div class="modal-bg" id="renameModal">
+  <div class="modal">
+    <h2>✏️ เปลี่ยนชื่อไฟล์</h2>
+    <div class="form-group">
+      <label>ชื่อไฟล์</label>
+      <input id="renameInput" type="text"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeRename()">ยกเลิก</button>
+      <button class="btn btn-green" onclick="saveRename()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════════
+const SHOP_COLORS = ['#11998e','#4facfe','#f5576c','#fda085','#a18cd1','#84fab0'];
+const GRAD = [
+  'linear-gradient(90deg,#11998e,#38ef7d)',
+  'linear-gradient(90deg,#4facfe,#00f2fe)',
+  'linear-gradient(90deg,#f093fb,#f5576c)',
+  'linear-gradient(90deg,#fda085,#f6d365)',
+  'linear-gradient(90deg,#a18cd1,#fbc2eb)',
+  'linear-gradient(90deg,#84fab0,#8fd3f4)',
+];
+const SHOP_GRADS = [
+  ['#11998e','#38ef7d'],['#4facfe','#00f2fe'],['#f093fb','#f5576c'],
+  ['#fda085','#f6d365'],['#a18cd1','#fbc2eb'],['#84fab0','#8fd3f4'],
+];
+const CAT_COLORS = ['#6dcea0','#4facfe','#f5576c','#fda085','#a18cd1','#84fab0','#f6d365','#43e97b'];
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let rawData    = [];
+let pendingRaw = [];
+let pendingMeta= {};
+let fileStore  = [];
+let activeFileKey = null;
+let renamingKey   = null;
+
+// ══════════════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════════════
+document.getElementById('toggleBtn').addEventListener('click', () => {
+  const c = document.getElementById('sidebar').classList.toggle('collapsed');
+  document.getElementById('mainArea').classList.toggle('expanded', c);
+  document.getElementById('toggleBtn').textContent = c ? '▶' : '◀';
+});
+
+const PAGE_TITLES = {
+  'page-dashboard': 'Dashboard — ภาพรวม',
+  'page-top':       'Top รายการขาย',
+  'page-shops':     'ยอดขายต่อสาขา',
+  'page-category':  'หมวดหมู่',
+  'page-compare':   'ตารางเปรียบเทียบ',
+  'page-trend':     'แนวโน้มรายวัน',
+  'page-matrix':    'ตารางสาขา × วัน',
+  'page-import':    'นำเข้าข้อมูล',
+  'page-files':     'จัดการไฟล์',
+  'page-firebase':  'Firebase',
+};
+
+function goPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll(`[data-page="${pageId}"]`).forEach(n => n.classList.add('active'));
+  document.getElementById('pageTitle').textContent = 'OHKAJHU — ' + (PAGE_TITLES[pageId] || '');
+  document.getElementById('pageDesc').textContent  = '';
+
+  if (pageId === 'page-files')    renderFileList();
+  if (pageId === 'page-top')      renderTopPage();
+  if (pageId === 'page-shops')    renderShopsPage();
+  if (pageId === 'page-category') renderCategoryPage();
+  if (pageId === 'page-compare')  renderComparePage();
+  if (pageId === 'page-trend')    renderTrendPage();
+  if (pageId === 'page-matrix')   renderMatrixPage();
+}
+
+document.querySelectorAll('.nav-item[data-page]').forEach(link => {
+  link.addEventListener('click', e => { e.preventDefault(); goPage(link.dataset.page); });
+});
+
+// ══════════════════════════════════════════════
+//  FILE IMPORT
+// ══════════════════════════════════════════════
+const dropZone  = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+dropZone.addEventListener('click',     () => fileInput.click());
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop',      e => { e.preventDefault(); dropZone.classList.remove('drag-over'); processFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change',   e => processFile(e.target.files[0]));
+
+function processFile(file) {
+  if (!file) return;
+  const res = document.getElementById('importResult');
+  res.style.display = 'none';
+  document.getElementById('importOpts').style.display = 'none';
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const wb   = XLSX.read(ev.target.result, {type:'array'});
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      let hRow = -1;
+      for (let i = 0; i < Math.min(20, rows.length); i++) {
+        if (rows[i].some(c => String(c).trim() === 'Shop Code')) { hRow = i; break; }
+      }
+      if (hRow < 0) throw new Error('ไม่พบ header row (ต้องมีคอลัมน์ Shop Code)');
+      const H = rows[hRow].map(c => String(c).trim());
+      const ci = n => H.indexOf(n);
+      const iShop = ci('Shop Code'), iSName = ci('Shop Name'), iCode = ci('Item Code');
+      const iName = H.findIndex(h => h==='Item Name1'||h==='Item Name');
+      const iQty  = ci('Total Qty'), iSingleQty = ci('Single Qty'), iInSetQty = ci('In Set Qty');
+      const iGross = ci('Gross Sales'), iDisc = ci('Discount');
+      const iNet  = ci('Net Sales'), iDate  = H.findIndex(h=>h==='Date Period'||h==='Date');
+      const iGrpCode = H.findIndex(h => /^category.?code$|^group.?code$|^item.?group$/i.test(h));
+      const iGrpName = H.findIndex(h => /^description$|^group.?name$|^category.?name$|^category.?desc$/i.test(h));
+      const parsed = [];
+      let uid = 0;
+      for (let i = hRow+1; i < rows.length; i++) {
+        const r = rows[i];
+        const shop = String(r[iShop]||'').trim();
+        if (!shop.match(/^[A-Za-z]\d+$/)) continue;
+        const gross = parseNum(r[iGross]), qty = parseNum(r[iQty]);
+        const singleQty = parseNum(r[iSingleQty]), inSetQty = parseNum(r[iInSetQty]);
+        parsed.push({
+          _id: uid++, shop, shopName: String(r[iSName]||shop).trim(),
+          itemCode: String(r[iCode]||'').trim(),
+          itemName: String(iName>=0?r[iName]:'').trim() || String(r[iCode]||'').trim(),
+          qty, singleQty, inSetQty, gross, discount: parseNum(r[iDisc]), net: parseNum(r[iNet]),
+          date: String(iDate>=0?r[iDate]:'').trim(),
+          catCode: String(iGrpCode>=0 ? r[iGrpCode] : '').trim(),
+          catName: String(iGrpName>=0 ? r[iGrpName] : '').trim(),
+        });
+      }
+      if (!parsed.length) throw new Error('ไม่พบข้อมูล');
+      pendingRaw = parsed;
+      const shops = [...new Set(parsed.map(r=>r.shop))];
+      const skus  = [...new Set(parsed.map(r=>r.itemCode))];
+      const dates = [...new Set(parsed.map(r=>r.date).filter(Boolean))];
+      pendingMeta = {name: file.name, shops, skus, dates, rowCount: parsed.length};
+      document.getElementById('opt-file').textContent  = file.name;
+      document.getElementById('opt-date').textContent  = dates.join(', ') || '—';
+      document.getElementById('opt-rows').textContent  = parsed.length + ' rows';
+      document.getElementById('opt-shops').textContent = shops.join(', ');
+      document.getElementById('opt-skus').textContent  = skus.length + ' SKU';
+      document.getElementById('importOpts').style.display = 'block';
+      res.className = 'import-result import-ok';
+      res.textContent = '✓ อ่านไฟล์สำเร็จ — ' + parsed.length + ' rows จาก ' + shops.length + ' สาขา';
+      res.style.display = 'block';
+    } catch(err) {
+      res.className = 'import-result import-err';
+      res.textContent = '✕ ' + err.message;
+      res.style.display = 'block';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseNum(v) { return parseFloat(String(v||'0').replace(/,/g,'')) || 0; }
+
+function applyImport() {
+  const key  = 'file_' + Date.now();
+  const meta = pendingMeta;
+  const entry = {
+    key, name: meta.name,
+    date: meta.dates[0] || '—',
+    shops: meta.shops.join(', '),
+    shopCount: meta.shops.length,
+    skuCount: meta.skus.length,
+    rowCount: meta.rowCount,
+    importedAt: new Date().toISOString(),
+    rows: pendingRaw,
+  };
+  fileStore.push(entry);
+  setActiveFile(key);
+  document.getElementById('fileBadge').textContent = fileStore.length;
+  cancelImport();
+  autoFbSaveFile(entry);
+  goPage('page-dashboard');
+}
+
+function cancelImport() {
+  pendingRaw = []; pendingMeta = {};
+  document.getElementById('importOpts').style.display = 'none';
+  document.getElementById('importResult').style.display = 'none';
+  fileInput.value = '';
+}
+
+// ══════════════════════════════════════════════
+//  FILE STORE
+// ══════════════════════════════════════════════
+function setActiveFile(key) {
+  activeFileKey = key;
+  const f = fileStore.find(x => x.key === key);
+  if (!f) return;
+  rawData = f.rows;
+  filteredData = [];
+  selectedShops = new Set();
+  document.getElementById('dateChip').textContent = '📅 ' + f.date;
+  document.getElementById('sbFooter').textContent = f.date + ' · ' + f.rowCount + ' rows';
+  buildFilters();
+  updateDashboard();
+}
+
+function deleteFile(key) {
+  if (!confirm('ลบไฟล์นี้?')) return;
+  fileStore = fileStore.filter(x => x.key !== key);
+  if (activeFileKey === key) {
+    activeFileKey = null; rawData = [];
+    document.getElementById('dateChip').textContent = '📅 —';
+    clearDashboard();
+  }
+  document.getElementById('fileBadge').textContent = fileStore.length || '0';
+  renderFileList();
+  if (window._fbReady) {
+    window._fbSave({savedAt: new Date().toISOString(), files: fileStore}).catch(()=>{});
+  }
+}
+
+function openRename(key) {
+  const f = fileStore.find(x => x.key === key);
+  if (!f) return;
+  renamingKey = key;
+  document.getElementById('renameInput').value = f.name;
+  document.getElementById('renameModal').classList.add('show');
+}
+function closeRename() { renamingKey = null; document.getElementById('renameModal').classList.remove('show'); }
+function saveRename() {
+  const f = fileStore.find(x => x.key === renamingKey);
+  if (f) { f.name = document.getElementById('renameInput').value.trim() || f.name; }
+  closeRename(); renderFileList();
+}
+document.getElementById('renameModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeRename(); });
+
+function renderFileList() {
+  const el = document.getElementById('fileList');
+  if (!fileStore.length) {
+    el.innerHTML = `<div class="no-files"><div class="nf-ico">📂</div><p>ยังไม่มีไฟล์ — กด <strong>นำเข้าข้อมูล</strong></p></div>`;
+    return;
+  }
+  el.innerHTML = fileStore.map(f => `
+    <div class="file-row ${f.key===activeFileKey?'active-file':''}">
+      <div class="file-ico">📊</div>
+      <div class="file-info">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">📅 ${f.date} &nbsp;·&nbsp; 🏪 ${f.shopCount} สาขา &nbsp;·&nbsp; 🍽️ ${f.skuCount} SKU &nbsp;·&nbsp; 📝 ${f.rowCount} rows</div>
+      </div>
+      <div class="file-actions">
+        ${f.key===activeFileKey ? '<span class="active-badge">✓ ใช้งานอยู่</span>' : `<button class="btn btn-green btn-sm" onclick="setActiveFile('${f.key}');goPage('page-dashboard')">ใช้งาน</button>`}
+        <button class="btn btn-outline btn-sm" onclick="openRename('${f.key}')">✏️</button>
+        <button class="btn btn-red btn-sm" onclick="deleteFile('${f.key}')">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+//  FILTERS
+// ══════════════════════════════════════════════
+let filteredData = [];
+let selectedShops = new Set(); // empty = all
+let selectedCategories = new Set(); // empty = all
+
+function parseDate(dateStr) {
+  // Supports DD/MM/YYYY or MM/DD/YYYY or YYYY-MM-DD
+  if (!dateStr) return {};
+  const s = String(dateStr).trim();
+  let d, m, y;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    [y, m, d] = s.split('-');
+  } else {
+    const parts = s.split(/[\/\-\.]/);
+    if (parts.length >= 3) {
+      // assume DD/MM/YYYY (Thai format)
+      [d, m, y] = parts;
+    }
+  }
+  return { d: String(d||'').padStart(2,'0'), m: String(m||'').padStart(2,'0'), y: String(y||'') };
+}
+
+function buildFilters() {
+  if (!rawData.length) return;
+  // Collect unique shops, years, days
+  const shops = [...new Set(rawData.map(r => r.shop))].sort();
+  const years  = [...new Set(rawData.map(r => parseDate(r.date).y).filter(Boolean))].sort();
+  const days   = [...new Set(rawData.map(r => parseDate(r.date).d).filter(Boolean))].sort((a,b)=>+a-+b);
+
+  // Shop dropdown
+  document.getElementById('shopDropdown').innerHTML =
+    `<div class="fb-shop-item" onclick="toggleAllShops(this)">
+       <input type="checkbox" id="chk-all" checked> <label for="chk-all" style="cursor:pointer;font-weight:700;">ทุกสาขา</label>
+     </div>
+     <hr style="margin:4px 0;border:none;border-top:1px solid #f0f0f0;">` +
+    shops.map(s => {
+      const f = rawData.find(r => r.shop === s);
+      const name = f ? f.shopName.split('(')[0].trim() : s;
+      return `<div class="fb-shop-item" onclick="toggleShop('${s}',this)">
+        <input type="checkbox" id="chk-${s}" checked>
+        <label for="chk-${s}" style="cursor:pointer;"><strong>${s}</strong> ${name}</label>
+      </div>`;
+    }).join('');
+
+  // Category dropdown
+  const cats = [...new Set(rawData.map(r => r.catName).filter(Boolean))].sort();
+  document.getElementById('catDropdown').innerHTML =
+    `<div class="fb-shop-item" onclick="toggleAllCats(this)">
+       <input type="checkbox" id="chk-cat-all" checked> <label for="chk-cat-all" style="cursor:pointer;font-weight:700;">ทุก Category</label>
+     </div>
+     <hr style="margin:4px 0;border:none;border-top:1px solid #f0f0f0;">` +
+    cats.map((c, i) => `<div class="fb-shop-item" onclick="toggleCat(${i},this)">
+      <input type="checkbox" id="chk-cat-${i}" data-cat="${c.replace(/"/g,'&quot;')}" checked>
+      <label for="chk-cat-${i}" style="cursor:pointer;">${c}</label>
+    </div>`).join('');
+  selectedCategories = new Set();
+
+  // Year options
+  const ySel = document.getElementById('filterYear');
+  const curY = ySel.value;
+  ySel.innerHTML = '<option value="">ทุกปี</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+  if (curY && years.includes(curY)) ySel.value = curY;
+
+  // Day options
+  const dSel = document.getElementById('filterDay');
+  const curD = dSel.value;
+  dSel.innerHTML = '<option value="">ทุกวัน</option>' + days.map(d => `<option value="${d}">${+d}</option>`).join('');
+  if (curD && days.includes(curD)) dSel.value = curD;
+
+  document.getElementById('filterBar').classList.remove('hidden');
+  selectedShops = new Set(); // reset = all
+  applyFilters();
+}
+
+function positionDropdown(btnId, dropId) {
+  const btn = document.getElementById(btnId);
+  const drop = document.getElementById(dropId);
+  const r = btn.getBoundingClientRect();
+  drop.style.top  = (r.bottom + 4) + 'px';
+  drop.style.left = r.left + 'px';
+}
+function toggleShopDropdown(e) {
+  if(e) e.stopPropagation();
+  positionDropdown('shopFilterBtn','shopDropdown');
+  document.getElementById('shopDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.fb-shop-wrap')) {
+    document.getElementById('shopDropdown')?.classList.remove('open');
+    document.getElementById('catDropdown')?.classList.remove('open');
+    document.getElementById('mxCatDropdown')?.classList.remove('open');
+    document.getElementById('mxItemDropdown')?.classList.remove('open');
+    document.getElementById('dtCatDropdown')?.classList.remove('open');
+  }
+});
+
+function toggleAllShops(rowEl) {
+  const chk = rowEl.querySelector('input');
+  const checked = !chk.checked;
+  chk.checked = checked;
+  document.querySelectorAll('#shopDropdown .fb-shop-item input').forEach(c => c.checked = checked);
+  if (checked) {
+    selectedShops = new Set();
+  } else {
+    const shops = [...new Set(rawData.map(r => r.shop))];
+    selectedShops = new Set(shops);
+  }
+  applyFilters();
+}
+
+function toggleShop(shop, rowEl) {
+  const chk = rowEl.querySelector('input');
+  chk.checked = !chk.checked;
+  if (chk.checked) selectedShops.delete(shop);
+  else selectedShops.add(shop);
+  // Update "all" checkbox
+  const allChks = [...document.querySelectorAll('#shopDropdown .fb-shop-item:not(:first-child) input')];
+  document.getElementById('chk-all').checked = allChks.every(c => c.checked);
+  applyFilters();
+}
+
+function toggleCatDropdown(e) {
+  if(e) e.stopPropagation();
+  positionDropdown('catFilterBtn','catDropdown');
+  document.getElementById('catDropdown').classList.toggle('open');
+}
+
+function toggleAllCats(rowEl) {
+  const chk = rowEl.querySelector('input');
+  const checked = !chk.checked;
+  chk.checked = checked;
+  document.querySelectorAll('#catDropdown .fb-shop-item input').forEach(c => c.checked = checked);
+  selectedCategories = checked ? new Set() : new Set([...document.querySelectorAll('#catDropdown .fb-shop-item:not(:first-child) input')].map(c => c.dataset.cat));
+  selectedTrendItems = new Set();
+  applyFilters();
+}
+
+function toggleCat(idx, rowEl) {
+  const chk = rowEl.querySelector('input');
+  chk.checked = !chk.checked;
+  const cat = chk.dataset.cat;
+  if (chk.checked) selectedCategories.delete(cat);
+  else selectedCategories.add(cat);
+  const allChks = [...document.querySelectorAll('#catDropdown .fb-shop-item:not(:first-child) input')];
+  document.getElementById('chk-cat-all').checked = allChks.every(c => c.checked);
+  // Update label
+  if (selectedCategories.size === 0) {
+    document.getElementById('catFilterBtn').classList.remove('has-filter');
+    document.getElementById('catFilterLabel').textContent = 'ทุก Category';
+  } else {
+    document.getElementById('catFilterBtn').classList.add('has-filter');
+    const totalCats = document.querySelectorAll('#catDropdown .fb-shop-item:not(:first-child)').length;
+    document.getElementById('catFilterLabel').textContent = (totalCats - selectedCategories.size) + ' category';
+  }
+  selectedTrendItems = new Set();
+  applyFilters();
+}
+
+function applyFilters() {
+  const year  = document.getElementById('filterYear')?.value  || '';
+  const month = document.getElementById('filterMonth')?.value || '';
+  const day   = document.getElementById('filterDay')?.value   || '';
+
+  filteredData = rawData.filter(r => {
+    if (selectedShops.has(r.shop)) return false;
+    if (selectedCategories.has(r.catName)) return false;
+    if (year || month || day) {
+      const {d, m, y} = parseDate(r.date);
+      if (year  && y !== year)  return false;
+      if (month && m !== month) return false;
+      if (day   && d !== day)   return false;
+    }
+    return true;
+  });
+
+  // Update cat button UI
+  if (selectedCategories.size === 0) {
+    document.getElementById('catFilterBtn')?.classList.remove('has-filter');
+    const lbl = document.getElementById('catFilterLabel'); if (lbl) lbl.textContent = 'ทุก Category';
+  } else {
+    document.getElementById('catFilterBtn')?.classList.add('has-filter');
+    const totalCats = document.querySelectorAll('#catDropdown .fb-shop-item:not(:first-child)').length;
+    const lbl = document.getElementById('catFilterLabel'); if (lbl) lbl.textContent = (totalCats - selectedCategories.size) + ' category';
+  }
+
+  // Update UI
+  const hasFilter = selectedShops.size > 0 || selectedCategories.size > 0 || year || month || day;
+  const btn = document.getElementById('shopFilterBtn');
+  const sumEl = document.getElementById('filterSummary');
+  const clearEl = document.getElementById('filterClearBtn');
+  if (selectedShops.size > 0) {
+    btn.classList.add('has-filter');
+    const totalShops = new Set(rawData.map(r => r.shop)).size;
+    document.getElementById('shopFilterLabel').textContent = (totalShops - selectedShops.size) + ' สาขา';
+  } else {
+    btn.classList.remove('has-filter');
+    document.getElementById('shopFilterLabel').textContent = 'ทุกสาขา';
+  }
+  if (hasFilter) {
+    sumEl.classList.add('show');
+    sumEl.textContent = `${filteredData.length} rows`;
+    clearEl.classList.add('show');
+  } else {
+    sumEl.classList.remove('show');
+    clearEl.classList.remove('show');
+  }
+
+  // Re-render current page
+  const activePage = document.querySelector('.page.active')?.id;
+  if (activePage === 'page-dashboard')  updateDashboard();
+  if (activePage === 'page-top')        renderTopPage();
+  if (activePage === 'page-shops')      renderShopsPage();
+  if (activePage === 'page-category')   renderCategoryPage();
+  if (activePage === 'page-compare')    renderComparePage();
+  if (activePage === 'page-trend')      renderTrendPage();
+  if (activePage === 'page-matrix')     renderMatrixPage();
+}
+
+function clearFilters() {
+  selectedShops = new Set();
+  selectedCategories = new Set();
+  document.getElementById('filterYear').value  = '';
+  document.getElementById('filterMonth').value = '';
+  document.getElementById('filterDay').value   = '';
+  document.querySelectorAll('#shopDropdown input[type=checkbox]').forEach(c => c.checked = true);
+  document.querySelectorAll('#catDropdown input[type=checkbox]').forEach(c => c.checked = true);
+  applyFilters();
+}
+
+function getActiveData() {
+  return filteredData.length || selectedShops.size || selectedCategories.size ||
+         document.getElementById('filterYear')?.value ||
+         document.getElementById('filterMonth')?.value || document.getElementById('filterDay')?.value
+    ? filteredData : rawData;
+}
+
+// ══════════════════════════════════════════════
+//  AGGREGATE
+// ══════════════════════════════════════════════
+function agg(rows) {
+  const shopMap = {}, itemMap = {}, catMap = {};
+  (rows || getActiveData()).forEach(r => {
+    const {shop,shopName,itemCode,itemName,qty,gross,catCode,catName} = r;
+    if (!shopMap[shop]) shopMap[shop] = {code:shop,name:shopName,gross:0,qty:0,items:{}};
+    shopMap[shop].gross += gross;
+    if (gross > 0) {
+      shopMap[shop].qty += qty;
+      if (!shopMap[shop].items[itemCode]) shopMap[shop].items[itemCode]={name:itemName,gross:0,qty:0};
+      shopMap[shop].items[itemCode].gross += gross;
+      shopMap[shop].items[itemCode].qty   += qty;
+      if (!itemMap[itemCode]) itemMap[itemCode]={code:itemCode,name:itemName,gross:0,qty:0,byShop:{}};
+      itemMap[itemCode].gross += gross;
+      itemMap[itemCode].qty   += qty;
+      if (!itemMap[itemCode].byShop[shop]) itemMap[itemCode].byShop[shop]={gross:0,qty:0};
+      itemMap[itemCode].byShop[shop].gross += gross;
+      itemMap[itemCode].byShop[shop].qty   += qty;
+      const cKey   = catCode || catName || 'other';
+      const cLabel = catName || catCode || 'ไม่ระบุหมวด';
+      if (!catMap[cKey]) catMap[cKey] = {code:cKey, name:cLabel, gross:0, qty:0, items:{}};
+      catMap[cKey].gross += gross;
+      catMap[cKey].qty   += qty;
+      if (!catMap[cKey].items[itemCode]) catMap[cKey].items[itemCode]={name:itemName,gross:0,qty:0};
+      catMap[cKey].items[itemCode].gross += gross;
+      catMap[cKey].items[itemCode].qty   += qty;
+    }
+  });
+  const shops = Object.values(shopMap).sort((a,b)=>b.gross-a.gross);
+  const items = Object.values(itemMap).sort((a,b)=>b.gross-a.gross);
+  const cats  = Object.values(catMap).sort((a,b)=>b.gross-a.gross);
+  const hasRealCats = cats.length > 1 || (cats.length===1 && cats[0].code!=='other');
+  return {shops, items, cats, hasRealCats,
+    totalGross: shops.reduce((s,x)=>s+x.gross,0),
+    totalQty:   items.reduce((s,x)=>s+x.qty,0),
+    topShop: shops[0]||null, topItem: items[0]||null,
+  };
+}
+
+const fmt  = n => '฿' + n.toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:0});
+const fmtN = n => n.toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:0});
+
+// ══════════════════════════════════════════════
+//  1. DASHBOARD — Overview (KPI + Shop Cards)
+// ══════════════════════════════════════════════
+function updateDashboard() {
+  if (!rawData.length) return;
+  const A = agg();
+  document.getElementById('k-total').textContent     = fmt(A.totalGross);
+  document.getElementById('k-total-sub').textContent = A.shops.length + ' สาขา';
+  document.getElementById('k-total-pill').textContent= A.items.length + ' SKU';
+  if (A.topItem) {
+    const pct = A.totalGross>0?(A.topItem.gross/A.totalGross*100).toFixed(1):0;
+    document.getElementById('k-item-val').textContent  = A.topItem.name;
+    document.getElementById('k-item-sub').textContent  = fmt(A.topItem.gross) + ' · ' + fmtN(A.topItem.qty) + ' ชิ้น';
+    document.getElementById('k-item-pill').textContent = pct + '% ของยอดรวม';
+  }
+  if (A.topShop) {
+    const pct = A.totalGross>0?(A.topShop.gross/A.totalGross*100).toFixed(1):0;
+    document.getElementById('k-shop-val').textContent  = fmt(A.topShop.gross);
+    document.getElementById('k-shop-sub').textContent  = A.topShop.code + ' · ' + A.topShop.name.split('(')[0].trim();
+    document.getElementById('k-shop-pill').textContent = pct + '% ของยอดรวม';
+  }
+  document.getElementById('k-qty').textContent     = fmtN(A.totalQty) + ' ชิ้น';
+  document.getElementById('k-qty-sub').textContent = 'เฉพาะรายการมียอดขาย';
+  document.getElementById('k-qty-pill').textContent= A.items.length + ' SKU · ' + A.shops.length + ' สาขา';
+  const maxG = A.shops[0]?.gross||1;
+  document.getElementById('shopGrid').innerHTML = A.shops.map((s,i) => {
+    const topI = Object.values(s.items).sort((a,b)=>b.gross-a.gross).slice(0,2).map(v=>v.name.split(' ').slice(0,3).join(' ')).join(' · ');
+    return `<div class="shop-card s${i%6}" data-icon="🏪">
+      <div class="sc-code">${s.code}</div>
+      <div class="sc-name">${s.name.split('(')[0].trim()}</div>
+      <div class="sc-sales">${fmt(s.gross)}</div>
+      <div class="sc-meta">${topI||'—'}</div>
+      <div class="sc-bar"><div class="sc-bar-fill" style="width:${(s.gross/maxG*100).toFixed(1)}%"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('fbLocalInfo').textContent = rawData.length + ' rows';
+
+  // ── Dashboard: Top Category bars ──
+  const DCAT_ICONS  = ['🥗','🌯','🍜','🍱','🍵','🥤','🍰','🍿','🌮','🍔','🥘','🫕'];
+  const DCAT_COLORS = ['#11998e','#4facfe','#f5576c','#fda085','#a18cd1','#84fab0','#f6d365','#43e97b','#fa709a','#fee140'];
+  const sortedCats  = [...A.cats].sort((a,b) => b.gross - a.gross); // already sorted by gross = sorted by %
+  const hasCats     = sortedCats.length > 0 && A.hasRealCats;
+  const displayCats = hasCats ? sortedCats : (() => {
+    // fallback: bucket items into 3 groups
+    const g1 = {code:'top5',    name:'Top 1–5',    gross: A.items.slice(0,5).reduce((s,x)=>s+x.gross,0),  qty: A.items.slice(0,5).reduce((s,x)=>s+x.qty,0)};
+    const g2 = {code:'top10',   name:'Top 6–10',   gross: A.items.slice(5,10).reduce((s,x)=>s+x.gross,0), qty: A.items.slice(5,10).reduce((s,x)=>s+x.qty,0)};
+    const g3 = {code:'rest',    name:'ที่เหลือ',   gross: A.items.slice(10).reduce((s,x)=>s+x.gross,0),   qty: A.items.slice(10).reduce((s,x)=>s+x.qty,0)};
+    return [g1,g2,g3].filter(g=>g.gross>0);
+  })();
+  const maxCG = displayCats[0]?.gross || 1;
+  document.getElementById('dashCatSection').innerHTML = `
+    <div class="card" style="padding:18px 20px;">
+      ${displayCats.map((cat, i) => {
+        const pct = A.totalGross > 0 ? (cat.gross / A.totalGross * 100).toFixed(1) : 0;
+        const barW = (cat.gross / maxCG * 100).toFixed(1);
+        const color = DCAT_COLORS[i % DCAT_COLORS.length];
+        return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="width:22px;font-size:10px;font-weight:900;color:#ccc;text-align:right;flex-shrink:0;">${i+1}</div>
+          <div style="width:140px;font-size:12px;font-weight:700;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;" title="${cat.name||cat.code}">${cat.name||cat.code}</div>
+          <div style="flex:1;display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;background:#f3f4f6;border-radius:6px;height:22px;overflow:hidden;">
+              <div style="width:${barW}%;background:${color};height:100%;border-radius:6px;transition:width .4s;min-width:2px;"></div>
+            </div>
+            <div style="font-size:11px;font-weight:700;color:${color};white-space:nowrap;min-width:80px;">${fmt(cat.gross)}</div>
+          </div>
+          <div style="width:42px;text-align:right;font-size:12px;font-weight:800;color:${color};flex-shrink:0;">${pct}%</div>
+          <div style="width:70px;text-align:right;font-size:10px;color:#aaa;flex-shrink:0;">${fmtN(cat.qty||0)} ชิ้น</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+let dashView = 'overview';
+
+function setDashView(v) {
+  dashView = v;
+  ['overview','heatmap','table'].forEach(k => {
+    document.getElementById('dash-view-' + k).style.display = k === v ? '' : 'none';
+    document.getElementById('dv-' + k).classList.toggle('active', k === v);
+  });
+  if (v === 'heatmap') renderDashHeatmap();
+  if (v === 'table')   renderDashTable();
+}
+
+let selectedHmShops = new Set(); // empty = all
+
+function toggleHmShop(code) {
+  if (selectedHmShops.has(code)) selectedHmShops.delete(code);
+  else selectedHmShops.add(code);
+  renderDashHeatmap();
+}
+
+function renderDashHeatmap() {
+  const A = agg();
+  const el = document.getElementById('dashHeatmap');
+  if (!A.shops.length) { el.innerHTML = '<div class="card empty">ยังไม่มีข้อมูล</div>'; return; }
+  const cats = [...A.cats].sort((a,b) => b.gross - a.gross).slice(0, 15);
+  if (!cats.length) { el.innerHTML = '<div class="card empty">ไม่มีข้อมูล Category</div>'; return; }
+
+  // Active shops = all if none selected, else only selected
+  const activeShops = selectedHmShops.size === 0
+    ? A.shops
+    : A.shops.filter(s => selectedHmShops.has(s.code));
+
+  // Build shopCatMap
+  const shopCatMap = {};
+  A.shops.forEach(s => { shopCatMap[s.code] = {}; });
+  getActiveData().forEach(r => {
+    if (!shopCatMap[r.shop]) return;
+    const k = r.catName || r.catCode || 'other';
+    shopCatMap[r.shop][k] = (shopCatMap[r.shop][k] || 0) + (r.gross || 0);
+  });
+
+  const allVals = activeShops.flatMap(s => cats.map(c => shopCatMap[s.code][c.name||c.code] || 0)).filter(v=>v>0);
+  const maxV = allVals.length ? Math.max(...allVals) : 1;
+  function bg(v) {
+    if (!v) return 'background:#f9f9f9;color:#ddd;';
+    const r = v / maxV;
+    return `background:rgba(27,107,69,${0.1+r*0.85});color:${r>.5?'#fff':'#1b4a2a'};font-weight:700;`;
+  }
+
+  // Column totals for active shops
+  const activeTotalGross = activeShops.reduce((s,sh) => s + sh.gross, 0);
+
+  el.innerHTML = `
+    ${selectedHmShops.size > 0 ? `<div style="margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:11px;color:#aaa;">กรองสาขา:</span>
+      ${[...selectedHmShops].map(c => `<span style="background:#e8f8f0;color:#1b6b45;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;" onclick="toggleHmShop('${c}')">✕ ${c}</span>`).join('')}
+      <span style="font-size:11px;color:#bbb;cursor:pointer;text-decoration:underline;" onclick="selectedHmShops=new Set();renderDashHeatmap()">ล้างทั้งหมด</span>
+    </div>` : ''}
+    <div style="overflow-x:auto;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <table class="trend-tbl" style="white-space:nowrap;">
+      <thead><tr>
+        <th style="text-align:left;position:sticky;left:0;background:#fafafa;min-width:130px;">สาขา <span style="font-weight:400;color:#bbb;font-size:9px;">คลิกกรอง</span></th>
+        ${cats.map(c => `<th title="${c.name||c.code}">${(c.name||c.code).substring(0,14)}</th>`).join('')}
+        <th>รวม</th>
+      </tr></thead>
+      <tbody>
+        ${A.shops.map((s,i) => {
+          const dimmed = selectedHmShops.size > 0 && !selectedHmShops.has(s.code);
+          const rowTotal = cats.reduce((sum,c) => sum + (shopCatMap[s.code][c.name||c.code]||0), 0);
+          const color = SHOP_COLORS[i%SHOP_COLORS.length];
+          return `<tr style="${dimmed?'opacity:.25;':''}">
+            <td style="position:sticky;left:0;background:#fff;z-index:1;font-weight:700;color:${color};cursor:pointer;user-select:none;"
+                onclick="toggleHmShop('${s.code}')" title="คลิกเพื่อกรอง">
+              ${s.code}${selectedHmShops.has(s.code)?'<span style="margin-left:4px;font-size:9px;">✓</span>':''}
+              <div style="font-size:10px;font-weight:400;color:#aaa;">${s.name.split('(')[0].trim()}</div>
+            </td>
+            ${cats.map(c => {
+              const v = shopCatMap[s.code][c.name||c.code]||0;
+              const pct = rowTotal>0?(v/rowTotal*100).toFixed(1):0;
+              return v ? `<td style="${bg(v)}font-size:11px;line-height:1.4;">${fmt(v)}<div style="font-size:9px;opacity:.8;">${pct}%</div></td>`
+                       : `<td style="background:#f9f9f9;color:#ddd;">—</td>`;
+            }).join('')}
+            <td style="font-weight:800;">${fmt(rowTotal)}</td>
+          </tr>`;
+        }).join('')}
+        <tr style="background:#f8fffe;font-weight:800;">
+          <td style="position:sticky;left:0;background:#f8fffe;z-index:1;">รวม${selectedHmShops.size>0?' (ที่เลือก)':''}</td>
+          ${cats.map(c => {
+            const v = activeShops.reduce((s,sh)=>s+(shopCatMap[sh.code][c.name||c.code]||0),0);
+            const pct = activeTotalGross>0?(v/activeTotalGross*100).toFixed(1):0;
+            return `<td style="font-size:11px;line-height:1.4;">${fmt(v)}<div style="font-size:9px;color:#aaa;">${pct}%</div></td>`;
+          }).join('')}
+          <td>${fmt(activeTotalGross)}</td>
+        </tr>
+      </tbody>
+    </table></div>`;
+}
+
+let selectedDtCategories = new Set();
+
+function toggleDtCatDropdown(e) { if(e) e.stopPropagation(); positionDropdown('dtCatFilterBtn','dtCatDropdown'); document.getElementById('dtCatDropdown').classList.toggle('open'); }
+
+function toggleAllDtCats(rowEl) {
+  const chk = rowEl.querySelector('input'); const checked = !chk.checked; chk.checked = checked;
+  document.querySelectorAll('#dtCatDropdown .fb-shop-item input').forEach(c => c.checked = checked);
+  selectedDtCategories = checked ? new Set() : new Set([...document.querySelectorAll('#dtCatDropdown .fb-shop-item:not(:first-child) input')].map(c => c.dataset.cat));
+  renderDashTable();
+}
+function toggleDtCat(idx, rowEl) {
+  const chk = rowEl.querySelector('input'); chk.checked = !chk.checked;
+  const cat = chk.dataset.cat;
+  if (chk.checked) selectedDtCategories.delete(cat); else selectedDtCategories.add(cat);
+  const allChks = [...document.querySelectorAll('#dtCatDropdown .fb-shop-item:not(:first-child) input')];
+  document.getElementById('dt-cat-all').checked = allChks.every(c => c.checked);
+  const totalCats = allChks.length;
+  const btn = document.getElementById('dtCatFilterBtn'), lbl = document.getElementById('dtCatFilterLabel');
+  if (selectedDtCategories.size === 0) { btn.classList.remove('has-filter'); lbl.textContent = 'ทุก Category'; }
+  else { btn.classList.add('has-filter'); lbl.textContent = (totalCats - selectedDtCategories.size) + ' category'; }
+  renderDashTable();
+}
+
+function renderDashTable() {
+  const baseData = getActiveData();
+  const el = document.getElementById('dashTableSummary');
+  if (!baseData.length) { el.innerHTML = '<div class="card empty">ยังไม่มีข้อมูล</div>'; return; }
+
+  // Populate category dropdown
+  const cats = [...new Set(baseData.map(r => r.catName).filter(Boolean))].sort();
+  document.getElementById('dtCatDropdown').innerHTML =
+    `<div class="fb-shop-item" onclick="toggleAllDtCats(this)">
+       <input type="checkbox" id="dt-cat-all" ${selectedDtCategories.size===0?'checked':''}> <label for="dt-cat-all" style="cursor:pointer;font-weight:700;">ทุก Category</label>
+     </div><hr style="margin:4px 0;border:none;border-top:1px solid #f0f0f0;">` +
+    cats.map((c,i) => `<div class="fb-shop-item" onclick="toggleDtCat(${i},this)">
+      <input type="checkbox" id="dt-cat-${i}" data-cat="${c.replace(/"/g,'&quot;')}" ${selectedDtCategories.has(c)?'':'checked'}>
+      <label for="dt-cat-${i}" style="cursor:pointer;">${c}</label></div>`).join('');
+
+  // Filter data by selected categories
+  const data = selectedDtCategories.size === 0 ? baseData : baseData.filter(r => !selectedDtCategories.has(r.catName));
+  const A = agg(data);
+  if (!A.shops.length) { el.innerHTML = '<div class="card empty">ไม่มีข้อมูลในหมวดที่เลือก</div>'; return; }
+
+  const topItems = A.items.slice(0, 10);
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:20px;">
+      ${A.shops.map((s,i) => {
+        const color = SHOP_COLORS[i%SHOP_COLORS.length];
+        const pct = A.totalGross>0?(s.gross/A.totalGross*100).toFixed(1):0;
+        const top3 = Object.values(s.items).sort((a,b)=>b.gross-a.gross).slice(0,3);
+        return `<div class="card" style="padding:16px;border-top:3px solid ${color};">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+            <div>
+              <div style="font-size:13px;font-weight:900;color:${color};">${s.code}</div>
+              <div style="font-size:11px;color:#aaa;">${s.name.split('(')[0].trim()}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:16px;font-weight:900;color:#1b2838;">${fmt(s.gross)}</div>
+              <div style="font-size:10px;color:#aaa;">${pct}% ของรวม</div>
+            </div>
+          </div>
+          <div style="background:#f5f5f5;border-radius:4px;height:4px;margin-bottom:10px;">
+            <div style="background:${color};height:4px;border-radius:4px;width:${pct}%;"></div>
+          </div>
+          ${top3.map(item => `
+            <div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid #f5f5f5;">
+              <span style="color:#555;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px;">${item.name}</span>
+              <span style="font-weight:700;color:#1b2838;white-space:nowrap;">${fmt(item.gross)}</span>
+            </div>`).join('')}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card" style="padding:16px;">
+      <div class="card-title" style="margin-bottom:12px;">🏆 Top 10 รายการ — เปรียบทุกสาขา</div>
+      <div style="overflow-x:auto;">
+      <table class="trend-tbl">
+        <thead><tr>
+          <th style="text-align:left;">#</th>
+          <th style="text-align:left;">รายการ</th>
+          ${A.shops.map((s,i)=>`<th style="color:${SHOP_COLORS[i%SHOP_COLORS.length]}">${s.code}</th>`).join('')}
+          <th>รวม</th><th>%</th>
+        </tr></thead>
+        <tbody>
+          ${topItems.map((item,i) => {
+            const pct = A.totalGross>0?(item.gross/A.totalGross*100).toFixed(1):0;
+            return `<tr>
+              <td style="color:#bbb;font-size:10px;">${i+1}</td>
+              <td style="text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.name}</td>
+              ${A.shops.map(s => { const v=s.items[item.code]?.gross||0; return `<td style="font-size:11px;">${v?fmt(v):'<span style="color:#ddd">—</span>'}</td>`; }).join('')}
+              <td style="font-weight:800;">${fmt(item.gross)}</td>
+              <td style="font-size:11px;color:#aaa;">${pct}%</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+}
+
+function clearDashboard() {
+  ['k-total','k-item-val','k-shop-val','k-qty'].forEach(id => document.getElementById(id).textContent = '—');
+  document.getElementById('shopGrid').innerHTML = '<div style="grid-column:span 3;" class="card empty">ไม่มีข้อมูล</div>';
+}
+
+// ══════════════════════════════════════════════
+//  2. TOP ITEMS PAGE — Full Ranked List
+// ══════════════════════════════════════════════
+function renderTopPage() {
+  if (!rawData.length) return;
+  const A = agg();
+  const maxG = A.items[0]?.gross || 1;
+  document.getElementById('topPageStats').innerHTML =
+    `<div style="font-size:18px;font-weight:900;color:#1b2838;">${fmt(A.totalGross)}</div>
+     <div>${A.items.length} รายการ · ${A.shops.length} สาขา</div>`;
+  const MEDAL = ['🥇','🥈','🥉'];
+  document.getElementById('topList').innerHTML = A.items.map((item, i) => {
+    const pct = (item.gross / maxG * 100).toFixed(1);
+    const grossPct = A.totalGross > 0 ? (item.gross / A.totalGross * 100).toFixed(1) : 0;
+    const rankClass = i < 3 ? `rank-${i+1}` : '';
+    const color = SHOP_COLORS[i % SHOP_COLORS.length];
+    return `<div class="top-row ${rankClass}">
+      <div class="top-num">${i < 3 ? MEDAL[i] : i+1}</div>
+      <div class="top-name">
+        ${item.name}
+        <span>${item.code}</span>
+      </div>
+      <div class="top-bar-wrap">
+        <div class="top-bar-track"><div class="top-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="top-pct">${grossPct}% ของยอดรวม</div>
+      </div>
+      <div class="top-qty">
+        <div class="q-val">${fmtN(item.qty)}</div>
+        <div class="q-lbl">ชิ้น</div>
+      </div>
+      <div class="top-gross">
+        <div class="g-val">${fmt(item.gross)}</div>
+        <div class="g-lbl">Gross Sales</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+//  3. SHOPS PAGE — Detailed per-shop breakdown
+// ══════════════════════════════════════════════
+function renderShopsPage() {
+  if (!rawData.length) return;
+  const A = agg();
+  const maxG = A.shops[0]?.gross || 1;
+  document.getElementById('shopsPageStats').innerHTML =
+    `<div style="font-size:18px;font-weight:900;color:#1b2838;">${fmt(A.totalGross)}</div>
+     <div>${A.shops.length} สาขา</div>`;
+  document.getElementById('shopDetailList').innerHTML = A.shops.map((s, i) => {
+    const pct = (s.gross / maxG * 100).toFixed(1);
+    const totalPct = A.totalGross > 0 ? (s.gross / A.totalGross * 100).toFixed(1) : 0;
+    const [c1, c2] = SHOP_GRADS[i % SHOP_GRADS.length];
+    const topItems = Object.values(s.items).sort((a,b)=>b.gross-a.gross).slice(0,10);
+    const maxItemG = topItems[0]?.gross || 1;
+    return `<div class="shop-detail-card">
+      <div class="sdc-header" style="background:linear-gradient(135deg,${c1},${c2});">
+        <div class="sdc-rank">${i+1}</div>
+        <div class="sdc-info">
+          <div class="sdc-code">${s.code}</div>
+          <div class="sdc-name">${s.name.split('(')[0].trim()}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="sdc-gross">${fmt(s.gross)}</div>
+          <div class="sdc-meta">${totalPct}% ของยอดรวม · ${fmtN(s.qty)} ชิ้น</div>
+        </div>
+      </div>
+      <div class="sdc-body">
+        <div class="sdc-progress">
+          <div class="sdc-progress-lbl">
+            <span>ส่วนแบ่งเทียบสาขา Top</span>
+            <span style="font-weight:700;color:#1b2838">${pct}%</span>
+          </div>
+          <div class="sdc-progress-track">
+            <div class="sdc-progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${c1},${c2})"></div>
+          </div>
+        </div>
+        <div class="sdc-items-title">Top รายการในสาขานี้</div>
+        ${topItems.map((item, j) => `
+          <div class="sdc-item-row">
+            <span style="font-size:11px;font-weight:700;color:#ccc;width:18px;flex-shrink:0;">${j+1}</span>
+            <div class="sdc-item-name">${item.name}</div>
+            <div class="sdc-item-bar"><div class="sdc-item-bar-fill" style="width:${(item.gross/maxItemG*100).toFixed(1)}%;background:${c1}"></div><div class="sdc-item-bar-qty">${fmtN(item.qty)}</div></div>
+            <div class="sdc-item-val">${fmt(item.gross)}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+//  4. CATEGORY PAGE — Category Cards
+// ══════════════════════════════════════════════
+function renderCategoryPage() {
+  if (!rawData.length) return;
+  const A = agg();
+  const maxCatG = A.cats[0]?.gross || 1;
+  document.getElementById('catPageStats').innerHTML =
+    `<div style="font-size:18px;font-weight:900;color:#1b2838;">${A.cats.length} หมวด</div>
+     <div>${A.items.length} รายการทั้งหมด</div>`;
+  const ICONS = ['🥗','🌯','🍜','🍱','🍵','🥤','🍰','🍿','🌮','🍔','🥘','🫕'];
+  if (!A.hasRealCats) {
+    // Fallback: group by ranking bands
+    const bands = [
+      {title:'🥇 Top 1–5',   items: A.items.slice(0,5),   color: CAT_COLORS[0]},
+      {title:'🥈 Top 6–10',  items: A.items.slice(5,10),  color: CAT_COLORS[1]},
+      {title:'🥉 Top 11–15', items: A.items.slice(10,15), color: CAT_COLORS[2]},
+      {title:'📌 ที่เหลือ',   items: A.items.slice(15),    color: CAT_COLORS[3]},
+    ].filter(b => b.items.length);
+    document.getElementById('catGrid').innerHTML = bands.map(b => {
+      const total = b.items.reduce((s,x)=>s+x.gross,0);
+      const maxG = b.items[0]?.gross || 1;
+      return `<div class="cat-card">
+        <div class="cat-header">
+          <div class="cat-header-top">
+            <span style="font-size:15px;font-weight:800;color:#1b2838;">${b.title}</span>
+            <span class="cat-gross-badge">${fmt(total)}</span>
+          </div>
+          <div class="cat-meta">${b.items.length} รายการ</div>
+          <div class="cat-pct-bar"><div class="cat-pct-fill" style="width:${(total/A.totalGross*100).toFixed(1)}%;background:${b.color}"></div></div>
+        </div>
+        <div class="cat-body">${b.items.map((item,j) => `
+          <div class="cat-item-row">
+            <div class="cat-item-num">${j+1}</div>
+            <div class="cat-item-name" title="${item.name}">${item.name}</div>
+            <div class="cat-item-bar-wrap"><div class="cat-item-track"><div class="cat-item-fill" style="width:${(item.gross/maxG*100).toFixed(1)}%;background:${b.color}"></div><div class="cat-item-qty">${fmtN(item.qty)}</div></div></div>
+            <div class="cat-item-val">${fmt(item.gross)}</div>
+          </div>`).join('')}</div>
+      </div>`;
+    }).join('');
+    return;
+  }
+  document.getElementById('catGrid').innerHTML = A.cats.map((cat, ci) => {
+    const catItems = Object.values(cat.items).sort((a,b)=>b.gross-a.gross);
+    const maxCG = catItems[0]?.gross || 1;
+    const color = CAT_COLORS[ci % CAT_COLORS.length];
+    const icon  = ICONS[ci % ICONS.length];
+    const pct   = A.totalGross > 0 ? (cat.gross / A.totalGross * 100).toFixed(1) : 0;
+    return `<div class="cat-card">
+      <div class="cat-header">
+        <div class="cat-header-top">
+          <span style="font-size:15px;font-weight:800;color:#1b2838;"><span class="cat-icon">${icon}</span>${cat.name || cat.code}</span>
+          <span class="cat-gross-badge">${fmt(cat.gross)}</span>
+        </div>
+        <div class="cat-meta">${catItems.length} รายการ · ${fmtN(cat.qty)} ชิ้น · ${pct}% ของยอดรวม</div>
+        <div class="cat-pct-bar"><div class="cat-pct-fill" style="width:${(cat.gross/maxCatG*100).toFixed(1)}%;background:${color}"></div></div>
+      </div>
+      <div class="cat-body">${catItems.slice(0,10).map((item,j) => {
+        const itemPct = cat.gross > 0 ? (item.gross/cat.gross*100).toFixed(1) : 0;
+        return `<div class="cat-item-row">
+          <div class="cat-item-num">${j+1}</div>
+          <div class="cat-item-name" title="${item.name}">${item.name}</div>
+          <div class="cat-item-bar-wrap"><div class="cat-item-track"><div class="cat-item-fill" style="width:${(item.gross/maxCG*100).toFixed(1)}%;background:${color}"></div><div class="cat-item-qty">${fmtN(item.qty)}</div></div></div>
+          <div class="cat-item-val">${fmt(item.gross)}<div style="font-size:9px;color:#bbb;">${itemPct}%</div></div>
+        </div>`;}).join('')}
+      ${catItems.length > 10 ? `<div style="font-size:11px;color:#bbb;text-align:center;padding-top:8px;">+${catItems.length-10} รายการ</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+//  5. COMPARE PAGE — Heat Map Cross-Table
+// ══════════════════════════════════════════════
+function renderComparePage() {
+  if (!rawData.length) return;
+  const A = agg();
+  const topItems = A.items.slice(0, 15); // top 15 items as columns
+  const maxVal = Math.max(...A.shops.map(s => Math.max(...topItems.map(it => s.items[it.code]?.gross||0))));
+
+  document.getElementById('cmpPageStats').innerHTML =
+    `<div style="font-size:18px;font-weight:900;color:#1b2838;">${fmt(A.totalGross)}</div>
+     <div>${A.shops.length} สาขา × ${topItems.length} รายการ</div>`;
+
+  function heatColor(val) {
+    if (!val) return 'transparent';
+    const ratio = val / maxVal;
+    if (ratio > 0.7) return 'rgba(17,153,142,0.85)';
+    if (ratio > 0.4) return 'rgba(17,153,142,0.5)';
+    if (ratio > 0.15) return 'rgba(17,153,142,0.2)';
+    return 'rgba(17,153,142,0.07)';
+  }
+  function heatText(val) {
+    if (!val) return '#ddd';
+    const ratio = val / maxVal;
+    return ratio > 0.5 ? '#fff' : '#1b2838';
+  }
+
+  const thead = `<thead><tr>
+    <th class="shop-col">สาขา</th>
+    ${topItems.map(it => `<th title="${it.name}">${it.name.split(' ').slice(0,2).join(' ')}</th>`).join('')}
+    <th style="background:#e8f8f0;color:#1b6b45;">รวม</th>
+  </tr></thead>`;
+
+  const tbody = `<tbody>
+    ${A.shops.map((s,i) => `<tr>
+      <td class="shop-col">
+        <span class="sdot" style="background:${SHOP_COLORS[i%SHOP_COLORS.length]}"></span>
+        <strong>${s.code}</strong> ${s.name.split('(')[0].trim()}
+      </td>
+      ${topItems.map(it => {
+        const v = s.items[it.code]?.gross || 0;
+        return v > 0
+          ? `<td><span class="heat-cell" style="background:${heatColor(v)};color:${heatText(v)}">${fmt(v)}</span></td>`
+          : `<td><span style="color:#e0e0e0;font-size:11px;">—</span></td>`;
+      }).join('')}
+      <td><span class="heat-cell" style="background:rgba(17,153,142,0.12);color:#1b6b45;">${fmt(s.gross)}</span></td>
+    </tr>`).join('')}
+    <tr class="total-row">
+      <td class="shop-col"><strong>รวม</strong></td>
+      ${topItems.map(it => `<td style="font-weight:800;color:#1b2838;">${fmt(it.gross)}</td>`).join('')}
+      <td style="font-weight:900;font-size:13px;color:#1b6b45;">${fmt(A.totalGross)}</td>
+    </tr>
+  </tbody>`;
+
+  document.getElementById('cmpTable').innerHTML = thead + tbody;
+  document.getElementById('cmpLegend').innerHTML = `
+    <span class="legend-box" style="background:rgba(17,153,142,0.85)"></span> สูงมาก
+    <span class="legend-box" style="background:rgba(17,153,142,0.5);margin-left:8px"></span> สูง
+    <span class="legend-box" style="background:rgba(17,153,142,0.2);margin-left:8px"></span> ปานกลาง
+    <span class="legend-box" style="background:rgba(17,153,142,0.07);margin-left:8px"></span> ต่ำ`;
+}
+
+// ══════════════════════════════════════════════
+//  6. TREND PAGE — Line Chart per Day × Shop
+// ══════════════════════════════════════════════
+let selectedTrendItems = new Set(); // empty = all
+let trendMetric = 'gross'; // 'gross' | 'qty'
+
+const METRIC_CFG = {
+  gross:     {label:'Gross Sales', unit:'฿', fmt: v => fmt(v),     color:'#1b6b45', bg:'#e8f8f0'},
+  singleQty: {label:'Single Qty',  unit:'ชิ้น', fmt: v => fmtN(v), color:'#2980b9', bg:'#eaf4fd'},
+  inSetQty:  {label:'In Set Qty',  unit:'ชิ้น', fmt: v => fmtN(v), color:'#8e44ad', bg:'#f3eeff'},
+  qty:       {label:'Total Qty',   unit:'ชิ้น', fmt: v => fmtN(v), color:'#e67e22', bg:'#fef9ec'},
+};
+
+function setTrendMetric(m) {
+  trendMetric = m;
+  Object.keys(METRIC_CFG).forEach(k => {
+    const btn = document.getElementById('metric-'+k);
+    if (!btn) return;
+    const active = k === m;
+    btn.style.background = active ? METRIC_CFG[k].bg    : '#fff';
+    btn.style.color      = active ? METRIC_CFG[k].color : '#aaa';
+  });
+  renderTrendChart();
+}
+
+function toggleTrendItemDropdown(e) {
+  if(e) e.stopPropagation();
+  positionDropdown('trendItemBtn','trendItemDropdown');
+  document.getElementById('trendItemDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#trendItemWrap')) {
+    document.getElementById('trendItemDropdown')?.classList.remove('open');
+  }
+});
+
+function toggleAllTrendItems(rowEl) {
+  const chk = rowEl.querySelector('input');
+  const checked = !chk.checked;
+  chk.checked = checked;
+  document.querySelectorAll('#trendItemList .ti-row input').forEach(c => c.checked = checked);
+  selectedTrendItems = new Set();
+  if (!checked) {
+    const data = getActiveData();
+    [...new Set(data.map(r => r.itemCode))].forEach(c => selectedTrendItems.add(c));
+  }
+  updateTrendItemLabel();
+  renderTrendChart();
+}
+
+function toggleTrendItem(code, rowEl) {
+  const chk = rowEl.querySelector('input');
+  chk.checked = !chk.checked;
+  if (chk.checked) selectedTrendItems.delete(code);
+  else selectedTrendItems.add(code);
+  const allChks = [...document.querySelectorAll('#trendItemList .ti-row input')];
+  document.getElementById('ti-all').checked = allChks.every(c => c.checked);
+  updateTrendItemLabel();
+  renderTrendChart();
+}
+
+function filterTrendItems(q) {
+  const s = q.toLowerCase().trim();
+  document.querySelectorAll('#trendItemList .ti-row').forEach(el => {
+    const txt = el.querySelector('label')?.textContent.toLowerCase() || '';
+    el.style.display = (!s || txt.includes(s)) ? '' : 'none';
+  });
+}
+
+function updateTrendItemLabel() {
+  const el = document.getElementById('trendItemLabel');
+  const btn = document.getElementById('trendItemBtn');
+  const excluded = selectedTrendItems.size;
+  if (excluded === 0) {
+    el.textContent = 'ทุกรายการ';
+    btn.classList.remove('has-filter');
+  } else {
+    const data = getActiveData();
+    const total = new Set(data.map(r => r.itemCode)).size;
+    const selected = total - excluded;
+    el.textContent = selected + ' รายการ';
+    btn.classList.add('has-filter');
+  }
+}
+
+function renderTrendPage() {
+  const data = getActiveData();
+  if (!data.length) return;
+
+  // Build item list and populate dropdown
+  const allItems = [...new Map(data.filter(r=>r.gross>0).map(r => [r.itemCode, r.itemName])).entries()]
+    .map(([code, name]) => ({code, name}))
+    .sort((a,b) => a.name.localeCompare(b.name, 'th'));
+
+  document.getElementById('trendItemDropdown').innerHTML =
+    `<div style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">
+       <input type="text" id="trendItemSearch" placeholder="🔍 ค้นหารายการ..."
+         oninput="filterTrendItems(this.value)"
+         onclick="event.stopPropagation()"
+         style="width:100%;box-sizing:border-box;padding:6px 9px;border:1.5px solid #e8e8e8;border-radius:7px;font-size:12px;outline:none;color:#333;background:#fafafa;">
+     </div>
+     <div class="fb-shop-item" onclick="toggleAllTrendItems(this)">
+       <input type="checkbox" id="ti-all" ${selectedTrendItems.size===0?'checked':''}> <label for="ti-all" style="cursor:pointer;font-weight:700;">ทุกรายการ</label>
+     </div>
+     <hr style="margin:4px 0;border:none;border-top:1px solid #f0f0f0;">
+     <div id="trendItemList" style="max-height:260px;overflow-y:auto;">` +
+    allItems.map(it => `<div class="fb-shop-item ti-row" onclick="toggleTrendItem('${it.code}',this)">
+      <input type="checkbox" id="ti-${it.code}" ${selectedTrendItems.has(it.code)?'':'checked'}>
+      <label for="ti-${it.code}" style="cursor:pointer;">${it.name}</label>
+    </div>`).join('') +
+    `</div>`;
+
+  renderTrendChart();
+}
+
+function renderTrendChart() {
+  const data = getActiveData();
+  if (!data.length) return;
+
+  // Group by date × shop
+  const shops = [...new Set(data.map(r => r.shop))].sort();
+  const dateMap = {}; // { date: { shop: gross } }
+
+  data.forEach(r => {
+    if (selectedTrendItems.size > 0 && selectedTrendItems.has(r.itemCode)) return;
+    if (r.gross <= 0) return;
+    const {d, m, y} = parseDate(r.date);
+    if (!d || !m || !y) return;
+    const dateKey = `${y}-${m}-${d}`;
+    if (!dateMap[dateKey]) dateMap[dateKey] = {};
+    const val = trendMetric==='gross' ? r.gross : trendMetric==='singleQty' ? r.singleQty : trendMetric==='inSetQty' ? r.inSetQty : r.qty;
+    dateMap[dateKey][r.shop] = (dateMap[dateKey][r.shop] || 0) + (val || 0);
+  });
+
+  const dates = Object.keys(dateMap).sort();
+
+  updateTrendItemLabel();
+
+  if (!dates.length) {
+    document.getElementById('trendCanvas').getContext('2d').clearRect(0,0,9999,9999);
+    document.getElementById('trendLegend').innerHTML = '<span style="color:#bbb;font-size:13px;">ไม่มีข้อมูล</span>';
+    document.getElementById('trendPageStats').innerHTML = '';
+    document.getElementById('trendTable').innerHTML = '';
+    return;
+  }
+
+  // Stats
+  const totalGross = Object.values(dateMap).reduce((s,d) => s + Object.values(d).reduce((a,b)=>a+b,0), 0);
+  const avgPerDay  = totalGross / dates.length;
+  document.getElementById('trendPageStats').innerHTML = shops.map((s,i) => {
+    const shopTotal = dates.reduce((sum, dt) => sum + (dateMap[dt][s]||0), 0);
+    if (!shopTotal) return '';
+    const f = data.find(r => r.shop === s);
+    return `<div class="trend-stat-card">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+        <span class="trend-dot" style="background:${SHOP_COLORS[i%SHOP_COLORS.length]}"></span>
+        <span style="font-size:11px;font-weight:700;color:#aaa;">${s}</span>
+      </div>
+      <div class="trend-stat-val">${METRIC_CFG[trendMetric].fmt(shopTotal)}</div>
+      <div class="trend-stat-lbl">${f ? f.shopName.split('(')[0].trim() : ''}</div>
+    </div>`;
+  }).filter(Boolean).join('') +
+  `<div class="trend-stat-card">
+    <div style="font-size:11px;font-weight:700;color:#aaa;margin-bottom:2px;">📅 ${dates.length} วัน</div>
+    <div class="trend-stat-val">${METRIC_CFG[trendMetric].fmt(avgPerDay)}</div>
+    <div class="trend-stat-lbl">เฉลี่ย / วัน</div>
+  </div>`;
+
+  // Fill all consecutive dates (no gaps)
+  const allDates = [];
+  if (dates.length) {
+    const toMs  = s => { const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d).getTime(); };
+    const toKey = ms => { const dt=new Date(ms); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; };
+    let cur = toMs(dates[0]);
+    const end = toMs(dates[dates.length-1]);
+    while (cur <= end) { allDates.push(toKey(cur)); cur += 86400000; }
+  }
+
+  // Build datasets (use allDates — 0 for missing days)
+  const datasets = shops.map((shop, i) => {
+    const shopData = data.find(r => r.shop === shop);
+    return {
+      label: shop + ' ' + (shopData ? shopData.shopName.split('(')[0].trim() : ''),
+      shopCode: shop,
+      data: allDates.map(dt => dateMap[dt]?.[shop] || 0),
+      color: SHOP_COLORS[i % SHOP_COLORS.length],
+    };
+  }).filter(ds => ds.data.some(v => v > 0));
+
+  // Draw canvas chart
+  const canvas = document.getElementById('trendCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.parentElement.clientWidth - 40;
+  const H = 300;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const PAD = {top:24, right:24, bottom:52, left:72};
+  const cW = W - PAD.left - PAD.right;
+  const cH = H - PAD.top  - PAD.bottom;
+
+  const allVals = datasets.flatMap(ds => ds.data);
+  const maxVal  = Math.max(...allVals, 1);
+  const n = allDates.length;
+
+  const xPos = i => PAD.left + (n > 1 ? (i / (n - 1)) * cW : cW / 2);
+  const yPos = v => PAD.top + cH - (v / maxVal) * cH;
+
+  // Background
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines + Y labels
+  ctx.font = '10px Segoe UI';
+  ctx.fillStyle = '#bbb';
+  ctx.textAlign = 'right';
+  const yTicks = 5;
+  for (let t = 0; t <= yTicks; t++) {
+    const v = maxVal * t / yTicks;
+    const y = yPos(v);
+    ctx.strokeStyle = t === 0 ? '#ddd' : '#f2f2f2';
+    ctx.lineWidth = t === 0 ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cW, y); ctx.stroke();
+    ctx.fillText(METRIC_CFG[trendMetric].fmt(v), PAD.left - 8, y + 3.5);
+  }
+
+  // X axis labels (show every date)
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#bbb';
+  ctx.font = '10px Segoe UI';
+  const maxLabels = Math.floor(cW / 36);
+  const labelStep = Math.max(1, Math.ceil(n / maxLabels));
+  allDates.forEach((dt, i) => {
+    if (i % labelStep !== 0 && i !== n - 1) return;
+    const [, m, d] = dt.split('-');
+    ctx.fillText(`${+d}/${+m}`, xPos(i), PAD.top + cH + 18);
+    // tick
+    ctx.strokeStyle = '#eee';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xPos(i), PAD.top + cH); ctx.lineTo(xPos(i), PAD.top + cH + 5); ctx.stroke();
+  });
+
+  // Helper: smooth bezier path
+  function smoothPath(pts) {
+    if (pts.length < 2) return;
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i-1];
+      const [x1, y1] = pts[i];
+      const cpx = (x0 + x1) / 2;
+      ctx.bezierCurveTo(cpx, y0, cpx, y1, x1, y1);
+    }
+  }
+
+  // Draw area fills first (behind lines)
+  datasets.forEach(ds => {
+    const pts = ds.data.map((v, i) => [xPos(i), yPos(v)]);
+    ctx.fillStyle = ds.color + '22';
+    ctx.beginPath();
+    smoothPath(pts);
+    ctx.lineTo(xPos(n-1), PAD.top + cH);
+    ctx.lineTo(xPos(0),   PAD.top + cH);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Draw lines + glow + dots
+  datasets.forEach(ds => {
+    const pts = ds.data.map((v, i) => [xPos(i), yPos(v)]);
+
+    // Glow (shadow)
+    ctx.save();
+    ctx.shadowColor = ds.color;
+    ctx.shadowBlur  = 8;
+    ctx.strokeStyle = ds.color;
+    ctx.lineWidth   = 2.5;
+    ctx.lineJoin    = 'round';
+    ctx.lineCap     = 'round';
+    ctx.beginPath();
+    smoothPath(pts);
+    ctx.stroke();
+    ctx.restore();
+
+    // Dots on data points
+    ds.data.forEach((v, i) => {
+      if (!v) return;
+      // outer white ring
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(xPos(i), yPos(v), 5, 0, Math.PI*2); ctx.fill();
+      // colored dot
+      ctx.fillStyle = ds.color;
+      ctx.beginPath(); ctx.arc(xPos(i), yPos(v), 3.5, 0, Math.PI*2); ctx.fill();
+    });
+  });
+
+  // Legend
+  document.getElementById('trendLegend').innerHTML = datasets.map(ds =>
+    `<div class="trend-legend-item"><span class="trend-dot" style="background:${ds.color}"></span>${ds.label}</div>`
+  ).join('');
+
+  // Hover tooltip
+  const tooltip = document.getElementById('trendTooltip');
+  const canvasRect = () => canvas.getBoundingClientRect();
+  canvas.onmousemove = e => {
+    const rect = canvasRect();
+    const mx = (e.clientX - rect.left) * (W / rect.width);
+    // Find nearest date index
+    let nearest = 0, minDist = Infinity;
+    allDates.forEach((_, i) => {
+      const dist = Math.abs(xPos(i) - mx);
+      if (dist < minDist) { minDist = dist; nearest = i; }
+    });
+    const snapDist = n > 1 ? (cW / (n - 1)) * 0.6 + 10 : cW;
+    if (minDist > snapDist) { tooltip.style.display = 'none'; return; }
+
+    const dt = allDates[nearest];
+    const [y, m, d] = dt.split('-');
+    const rows = datasets.map(ds => ({label: ds.label, color: ds.color, val: ds.data[nearest]}))
+                         .filter(r => r.val > 0)
+                         .sort((a,b) => b.val - a.val);
+    const total = rows.reduce((s, r) => s + r.val, 0);
+    if (!total) { tooltip.style.display = 'none'; return; }
+
+    tooltip.innerHTML = `
+      <div class="tt-date">📅 ${+d}/${+m}/${y}</div>
+      ${rows.map(r => `<div class="tt-row">
+        <span class="tt-dot" style="background:${r.color}"></span>
+        <span class="tt-shop">${r.label.split(' ')[0]}</span>
+        <span class="tt-val" style="color:${r.color}">${METRIC_CFG[trendMetric].fmt(r.val)}</span>
+      </div>`).join('')}
+      ${rows.length > 1 ? `<div class="tt-total"><span>รวม</span><span>${METRIC_CFG[trendMetric].fmt(total)}</span></div>` : ''}`;
+
+    // Position tooltip
+    const tx = e.clientX - rect.left + 14;
+    const ty = e.clientY - rect.top  - 20;
+    tooltip.style.left = (tx + tooltip.offsetWidth + 20 > rect.width ? tx - tooltip.offsetWidth - 28 : tx) + 'px';
+    tooltip.style.top  = Math.max(4, ty) + 'px';
+    tooltip.style.display = 'block';
+  };
+  canvas.onmouseleave = () => { tooltip.style.display = 'none'; };
+
+  // Data table
+  document.getElementById('trendTable').innerHTML = `
+    <div class="card-title" style="margin-bottom:10px;">📊 ตารางข้อมูลรายวัน</div>
+    <div style="overflow-x:auto;">
+    <table class="trend-tbl">
+      <thead><tr>
+        <th>วันที่</th>
+        ${datasets.map(ds => `<th style="color:${ds.color}">${ds.label.split(' ')[0]}</th>`).join('')}
+        <th>รวม</th>
+      </tr></thead>
+      <tbody>
+        ${allDates.map((dt, di) => {
+          const parts = dt.split('-');
+          const lbl = `${+parts[2]}/${+parts[1]}/${parts[0]}`;
+          const rowTotal = datasets.reduce((s, ds) => s + ds.data[di], 0);
+          if (!rowTotal) return '';
+          return `<tr>
+            <td>${lbl}</td>
+            ${datasets.map(ds => { const v=ds.data[di]; return `<td>${v?METRIC_CFG[trendMetric].fmt(v):'<span style="color:#ddd">—</span>'}</td>`; }).join('')}
+            <td>${METRIC_CFG[trendMetric].fmt(rowTotal)}</td>
+          </tr>`;
+        }).join('')}
+        <tr>
+          <td><strong>รวม</strong></td>
+          ${datasets.map(ds => `<td style="color:${ds.color}">${METRIC_CFG[trendMetric].fmt(ds.data.reduce((a,b)=>a+b,0))}</td>`).join('')}
+          <td>${METRIC_CFG[trendMetric].fmt(totalGross)}</td>
+        </tr>
+      </tbody>
+    </table></div>`;
+}
+
+// ══════════════════════════════════════════════
+//  MATRIX PAGE
+// ══════════════════════════════════════════════
+let matrixMetric = 'gross';
+let matrixView = 'shopDate'; // 'shopDate' | 'itemShop'
+let selectedMxCategories = new Set(); // empty = all
+let selectedMxItems = new Set();      // empty = all
+let mxSortCol = '__total__';
+let mxSortDir = -1; // -1=desc, 1=asc
+
+function setMxSort(col) {
+  if (mxSortCol === col) mxSortDir = -mxSortDir;
+  else { mxSortCol = col; mxSortDir = -1; }
+  renderMatrixTable();
+}
+function mxSortIcon(col) {
+  if (mxSortCol !== col) return '<span style="color:#ddd;font-size:9px;">⇅</span>';
+  return mxSortDir === -1 ? '<span style="font-size:9px;">▼</span>' : '<span style="font-size:9px;">▲</span>';
+}
+
+function toggleMxCatDropdown(e) { if(e) e.stopPropagation(); positionDropdown('mxCatFilterBtn','mxCatDropdown'); document.getElementById('mxCatDropdown').classList.toggle('open'); }
+function toggleMxItemDropdown(e) { if(e) e.stopPropagation(); positionDropdown('mxItemBtn','mxItemDropdown'); document.getElementById('mxItemDropdown').classList.toggle('open'); }
+
+function toggleAllMxCats(rowEl) {
+  const chk = rowEl.querySelector('input');
+  const checked = !chk.checked; chk.checked = checked;
+  document.querySelectorAll('#mxCatDropdown .fb-shop-item input').forEach(c => c.checked = checked);
+  selectedMxCategories = checked ? new Set() : new Set([...document.querySelectorAll('#mxCatDropdown .fb-shop-item:not(:first-child) input')].map(c => c.dataset.cat));
+  selectedMxItems = new Set();
+  renderMatrixPage();
+}
+function toggleMxCat(idx, rowEl) {
+  const chk = rowEl.querySelector('input'); chk.checked = !chk.checked;
+  const cat = chk.dataset.cat;
+  if (chk.checked) selectedMxCategories.delete(cat); else selectedMxCategories.add(cat);
+  const allChks = [...document.querySelectorAll('#mxCatDropdown .fb-shop-item:not(:first-child) input')];
+  document.getElementById('mx-cat-all').checked = allChks.every(c => c.checked);
+  const totalCats = allChks.length;
+  const btn = document.getElementById('mxCatFilterBtn');
+  const lbl = document.getElementById('mxCatFilterLabel');
+  if (selectedMxCategories.size === 0) { btn.classList.remove('has-filter'); lbl.textContent = 'ทุก Category'; }
+  else { btn.classList.add('has-filter'); lbl.textContent = (totalCats - selectedMxCategories.size) + ' category'; }
+  selectedMxItems = new Set();
+  renderMatrixPage();
+}
+
+function toggleAllMxItems(rowEl) {
+  const chk = rowEl.querySelector('input'); const checked = !chk.checked; chk.checked = checked;
+  document.querySelectorAll('#mxItemList .ti-row input').forEach(c => c.checked = checked);
+  selectedMxItems = new Set();
+  if (!checked) { const d = getMxData(); [...new Set(d.map(r => r.itemCode))].forEach(c => selectedMxItems.add(c)); }
+  updateMxItemLabel(); renderMatrixTable();
+}
+function toggleMxItem(code, rowEl) {
+  const chk = rowEl.querySelector('input'); chk.checked = !chk.checked;
+  if (chk.checked) selectedMxItems.delete(code); else selectedMxItems.add(code);
+  const allChks = [...document.querySelectorAll('#mxItemList .ti-row input')];
+  document.getElementById('mx-ti-all').checked = allChks.every(c => c.checked);
+  updateMxItemLabel(); renderMatrixTable();
+}
+function filterMxItems(q) {
+  const s = q.toLowerCase().trim();
+  document.querySelectorAll('#mxItemList .ti-row').forEach(el => {
+    el.style.display = (!s || el.querySelector('label')?.textContent.toLowerCase().includes(s)) ? '' : 'none';
+  });
+}
+function updateMxItemLabel() {
+  const el = document.getElementById('mxItemLabel'), btn = document.getElementById('mxItemBtn');
+  if (selectedMxItems.size === 0) { el.textContent = 'ทุกรายการ'; btn.classList.remove('has-filter'); }
+  else {
+    const total = new Set(getMxData().map(r => r.itemCode)).size;
+    el.textContent = (total - selectedMxItems.size) + ' รายการ'; btn.classList.add('has-filter');
+  }
+}
+function getMxData() {
+  const base = getActiveData();
+  if (selectedMxCategories.size === 0) return base;
+  return base.filter(r => !selectedMxCategories.has(r.catName));
+}
+
+function setMatrixMetric(m) {
+  matrixMetric = m;
+  const cfg = METRIC_CFG[m];
+  ['gross','singleQty','inSetQty','qty'].forEach(k => {
+    const b = document.getElementById('mx-metric-' + k);
+    if (!b) return;
+    const c = METRIC_CFG[k];
+    b.style.background = k === m ? c.bg : '#fff';
+    b.style.color = k === m ? c.color : '#aaa';
+  });
+  renderMatrixTable();
+}
+
+function setMatrixView(v) {
+  matrixView = v;
+  ['shopDate','itemShop'].forEach(k => {
+    const b = document.getElementById('mx-view-' + k);
+    if (!b) return;
+    b.style.background = k === v ? '#e8f8f0' : '#fff';
+    b.style.color      = k === v ? '#1b6b45' : '#aaa';
+  });
+  renderMatrixTable();
+}
+
+function renderMatrixPage() {
+  const baseData = getActiveData();
+  const el = document.getElementById('matrixContent');
+  if (!baseData.length) { el.innerHTML = '<div style="text-align:center;padding:40px;color:#bbb;">ยังไม่มีข้อมูล</div>'; return; }
+
+  // Populate category dropdown
+  const cats = [...new Set(baseData.map(r => r.catName).filter(Boolean))].sort();
+  document.getElementById('mxCatDropdown').innerHTML =
+    `<div class="fb-shop-item" onclick="toggleAllMxCats(this)">
+       <input type="checkbox" id="mx-cat-all" ${selectedMxCategories.size===0?'checked':''}> <label for="mx-cat-all" style="cursor:pointer;font-weight:700;">ทุก Category</label>
+     </div><hr style="margin:4px 0;border:none;border-top:1px solid #f0f0f0;">` +
+    cats.map((c,i) => `<div class="fb-shop-item" onclick="toggleMxCat(${i},this)">
+      <input type="checkbox" id="mx-cat-${i}" data-cat="${c.replace(/"/g,'&quot;')}" ${selectedMxCategories.has(c)?'':'checked'}>
+      <label for="mx-cat-${i}" style="cursor:pointer;">${c}</label></div>`).join('');
+
+  // Category-filtered data
+  const catData = selectedMxCategories.size === 0 ? baseData : baseData.filter(r => !selectedMxCategories.has(r.catName));
+
+  // Populate item dropdown
+  const allItems = [...new Map(catData.filter(r=>r.gross>0||r.qty>0).map(r=>[r.itemCode,r.itemName])).entries()]
+    .map(([code,name])=>({code,name})).sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  document.getElementById('mxItemDropdown').innerHTML =
+    `<div style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">
+       <input type="text" placeholder="🔍 ค้นหารายการ..." oninput="filterMxItems(this.value)" onclick="event.stopPropagation()"
+         style="width:100%;box-sizing:border-box;padding:6px 9px;border:1.5px solid #e8e8e8;border-radius:7px;font-size:12px;outline:none;color:#333;background:#fafafa;">
+     </div>
+     <div class="fb-shop-item" onclick="toggleAllMxItems(this)">
+       <input type="checkbox" id="mx-ti-all" ${selectedMxItems.size===0?'checked':''}> <label for="mx-ti-all" style="cursor:pointer;font-weight:700;">ทุกรายการ</label>
+     </div><hr style="margin:4px 0;border:none;border-top:1px solid #f0f0f0;">
+     <div id="mxItemList" style="max-height:260px;overflow-y:auto;">` +
+    allItems.map(it => `<div class="fb-shop-item ti-row" onclick="toggleMxItem('${it.code}',this)">
+      <input type="checkbox" id="mx-ti-${it.code}" ${selectedMxItems.has(it.code)?'':'checked'}>
+      <label for="mx-ti-${it.code}" style="cursor:pointer;">${it.name}</label></div>`).join('') + `</div>`;
+
+  renderMatrixTable();
+}
+
+function renderMatrixTable() {
+  const baseData = getActiveData();
+  const el = document.getElementById('matrixContent');
+  if (!baseData.length) return;
+  const catData = selectedMxCategories.size === 0 ? baseData : baseData.filter(r => !selectedMxCategories.has(r.catName));
+
+  // Final data after item filter
+  const data = selectedMxItems.size === 0 ? catData : catData.filter(r => !selectedMxItems.has(r.itemCode));
+
+  const cfg = METRIC_CFG[matrixMetric];
+
+  const getVal = r => matrixMetric==='gross' ? r.gross : matrixMetric==='singleQty' ? r.singleQty : matrixMetric==='inSetQty' ? r.inSetQty : r.qty;
+
+  function heatColor(v, maxV) {
+    if (!v) return '';
+    const ratio = v / maxV;
+    const rv = Math.round(255 - ratio * 185);
+    const gv = Math.round(220 - ratio * 35);
+    const bv = Math.round(185 - ratio * 85);
+    const tc = ratio > 0.5 ? '#1b4a2a' : '#8b3a00';
+    return `background:rgb(${rv},${gv},${bv});color:${tc};text-align:center;`;
+  }
+
+  if (matrixView === 'itemShop') {
+    // ── Item × Shop view ──
+    const shops = [...new Set(data.map(r => r.shop))].sort();
+    const shopNames = {};
+    // Build itemMap: itemCode -> { name, byShop: { shopCode: value } }
+    const itemMap = {};
+    data.forEach(r => {
+      if (!shopNames[r.shop]) shopNames[r.shop] = r.shopName ? r.shopName.split('(')[0].trim() : r.shop;
+      const val = getVal(r) || 0;
+      if (!itemMap[r.itemCode]) itemMap[r.itemCode] = { code: r.itemCode, name: r.itemName, byShop: {}, total: 0 };
+      itemMap[r.itemCode].byShop[r.shop] = (itemMap[r.itemCode].byShop[r.shop] || 0) + val;
+      itemMap[r.itemCode].total += val;
+    });
+    const rawItems = Object.values(itemMap);
+    const sortKey = mxSortCol === '__total__' ? null : mxSortCol;
+    rawItems.sort((a,b) => {
+      if (mxSortCol === '__name__') return mxSortDir * a.name.localeCompare(b.name,'th');
+      const va = sortKey ? (a.byShop[sortKey]||0) : a.total;
+      const vb = sortKey ? (b.byShop[sortKey]||0) : b.total;
+      return mxSortDir * (va - vb);
+    });
+    const items = rawItems;
+    if (!items.length) { el.innerHTML = '<div style="text-align:center;padding:40px;color:#bbb;">ไม่มีข้อมูล</div>'; return; }
+
+    const allVals = items.flatMap(it => shops.map(sh => it.byShop[sh] || 0)).filter(v => v > 0);
+    const maxVal = allVals.length ? Math.max(...allVals) : 1;
+
+    const shopTotals = shops.map(sh => items.reduce((s, it) => s + (it.byShop[sh] || 0), 0));
+    const grandTotal = items.reduce((s, it) => s + it.total, 0);
+
+    el.innerHTML = `
+      <div style="overflow-x:auto;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+      <table class="trend-tbl" style="white-space:nowrap;">
+        <thead>
+          <tr>
+            <th style="text-align:left;position:sticky;left:0;background:#fafafa;z-index:2;min-width:180px;cursor:pointer;" onclick="setMxSort('__name__')">รายการ ${mxSortIcon('__name__')}</th>
+            ${shops.map((sh,si) => `<th style="color:${SHOP_COLORS[si%SHOP_COLORS.length]};cursor:pointer;" onclick="setMxSort('${sh}')">${sh} ${mxSortIcon(sh)}<div style="font-size:9px;font-weight:400;color:#aaa;white-space:nowrap;overflow:hidden;max-width:80px;text-overflow:ellipsis;">${shopNames[sh]||''}</div></th>`).join('')}
+            <th style="cursor:pointer;" onclick="setMxSort('__total__')">รวม ${mxSortIcon('__total__')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map((it, ii) => `
+            <tr>
+              <td style="position:sticky;left:0;background:#fff;z-index:1;font-weight:600;font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;" title="${it.name}">${it.name}</td>
+              ${shops.map(sh => {
+                const v = it.byShop[sh] || 0;
+                return v ? `<td style="${heatColor(v,maxVal)}font-size:11px;">${cfg.fmt(v)}</td>`
+                         : `<td style="color:#e8e8e8;font-size:10px;text-align:center;">—</td>`;
+              }).join('')}
+              <td style="font-weight:800;text-align:center;">${cfg.fmt(it.total)}</td>
+            </tr>`).join('')}
+          <tr style="background:#f8fffe;font-weight:800;">
+            <td style="position:sticky;left:0;background:#f8fffe;z-index:1;font-weight:800;">รวมทุกรายการ</td>
+            ${shopTotals.map((v,si) => `<td style="font-weight:700;font-size:11px;color:${SHOP_COLORS[si%SHOP_COLORS.length]};text-align:center;">${v ? cfg.fmt(v) : '<span style="color:#e8e8e8">—</span>'}</td>`).join('')}
+            <td style="font-size:13px;text-align:center;">${cfg.fmt(grandTotal)}</td>
+          </tr>
+        </tbody>
+      </table></div>`;
+    return;
+  }
+
+  // ── Shop × Date view (default) ──
+  const shops = [...new Set(data.map(r => r.shop))].sort();
+
+  // Build all consecutive dates
+  const parseKey = r => { const {y,m,d} = parseDate(r.date); return y && m && d ? `${y}-${m}-${d}` : null; };
+  const dateSet = new Set(data.map(parseKey).filter(Boolean));
+  const sortedDates = [...dateSet].sort();
+  if (!sortedDates.length) { el.innerHTML = '<div style="text-align:center;padding:40px;color:#bbb;">ไม่มีข้อมูลวันที่</div>'; return; }
+
+  const toMs  = s => { const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d).getTime(); };
+  const toKey = ms => { const dt=new Date(ms); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; };
+  const allDates = [];
+  let cur = toMs(sortedDates[0]), end = toMs(sortedDates[sortedDates.length-1]);
+  while (cur <= end) { allDates.push(toKey(cur)); cur += 86400000; }
+
+  // Aggregate: shopDateMap[shop][date] = value
+  const shopDateMap = {};
+  const shopNames = {};
+  shops.forEach(s => { shopDateMap[s] = {}; });
+  data.forEach(r => {
+    const dk = parseKey(r);
+    if (!dk || !shopDateMap[r.shop]) return;
+    shopDateMap[r.shop][dk] = (shopDateMap[r.shop][dk] || 0) + (getVal(r) || 0);
+    if (!shopNames[r.shop]) shopNames[r.shop] = r.shopName ? r.shopName.split('(')[0].trim() : r.shop;
+  });
+
+  const allVals = [];
+  shops.forEach(s => allDates.forEach(d => { const v = shopDateMap[s][d]; if (v) allVals.push(v); }));
+  const maxVal = allVals.length ? Math.max(...allVals) : 1;
+
+  // Column totals per date
+  const dateTotals = allDates.map(d => shops.reduce((s, sh) => s + (shopDateMap[sh][d] || 0), 0));
+  // Row totals per shop — sort
+  const shopRows = shops.map((sh,si) => ({ sh, si, total: allDates.reduce((s,d)=>s+(shopDateMap[sh][d]||0),0) }));
+  shopRows.sort((a,b) => {
+    if (mxSortCol === '__name__') return mxSortDir * a.sh.localeCompare(b.sh);
+    const va = mxSortCol === '__total__' ? a.total : (shopDateMap[a.sh][mxSortCol]||0);
+    const vb = mxSortCol === '__total__' ? b.total : (shopDateMap[b.sh][mxSortCol]||0);
+    return mxSortDir * (va - vb);
+  });
+  const grandTotal = shopRows.reduce((s,r)=>s+r.total,0);
+
+  el.innerHTML = `
+    <div style="overflow-x:auto;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+    <table class="trend-tbl" style="white-space:nowrap;">
+      <thead>
+        <tr>
+          <th style="text-align:left;position:sticky;left:0;background:#fafafa;z-index:2;min-width:140px;cursor:pointer;" onclick="setMxSort('__name__')">สาขา ${mxSortIcon('__name__')}</th>
+          ${allDates.map(d => { const [,m,dy]=d.split('-'); return `<th style="cursor:pointer;" onclick="setMxSort('${d}')">${+dy}/${+m} ${mxSortIcon(d)}</th>`; }).join('')}
+          <th style="cursor:pointer;" onclick="setMxSort('__total__')">รวม ${mxSortIcon('__total__')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${shopRows.map(({sh, si}) => `
+          <tr>
+            <td style="position:sticky;left:0;background:#fff;z-index:1;font-weight:700;color:${SHOP_COLORS[si%SHOP_COLORS.length]};">
+              ${sh}<div style="font-size:10px;font-weight:400;color:#aaa;">${shopNames[sh]||''}</div>
+            </td>
+            ${allDates.map(d => {
+              const v = shopDateMap[sh][d] || 0;
+              return v ? `<td style="${heatColor(v,maxVal)}font-size:11px;">${cfg.fmt(v)}</td>`
+                       : `<td style="color:#e8e8e8;font-size:10px;text-align:center;">—</td>`;
+            }).join('')}
+            <td style="font-weight:800;color:${SHOP_COLORS[si%SHOP_COLORS.length]};text-align:center;">${cfg.fmt(allDates.reduce((s,d)=>s+(shopDateMap[sh][d]||0),0))}</td>
+          </tr>`).join('')}
+        <tr style="background:#f8fffe;font-weight:800;">
+          <td style="position:sticky;left:0;background:#f8fffe;z-index:1;font-weight:800;">รวมทุกสาขา</td>
+          ${dateTotals.map(v => `<td style="font-weight:700;font-size:11px;text-align:center;">${v ? cfg.fmt(v) : '<span style="color:#e8e8e8">—</span>'}</td>`).join('')}
+          <td style="font-size:13px;text-align:center;">${cfg.fmt(grandTotal)}</td>
+        </tr>
+      </tbody>
+    </table></div>`;
+}
+
+// ══════════════════════════════════════════════
+//  FIREBASE
+// ══════════════════════════════════════════════
+function setFbStatus(s) {
+  const map = {ok:'🟢 เชื่อมต่อแล้ว',busy:'🔄 กำลังทำงาน…',err:'🔴 ผิดพลาด',offline:'🔴 ไม่ได้เชื่อมต่อ'};
+  const cls = {ok:'fb-ok',busy:'fb-busy',err:'fb-err',offline:'fb-err'};
+  [document.getElementById('fbChip'), document.getElementById('fbStatusTag')].forEach(el => {
+    if (!el) return;
+    el.textContent = map[s]||s;
+    el.className = el.id==='fbChip' ? 'chip '+(cls[s]||'') : 'tag '+(cls[s]||'');
+  });
+  document.getElementById('fbDot').textContent = s==='ok'?'🟢':'🔴';
+}
+
+async function fbSave() {
+  if (!window._fbReady) return alert('Firebase ยังไม่พร้อม');
+  if (!fileStore.length) return alert('ยังไม่มีข้อมูล');
+  setFbStatus('busy');
+  try {
+    await window._fbSave({savedAt: new Date().toISOString(), files: fileStore});
+    setFbStatus('ok');
+    document.getElementById('fbRemoteInfo').textContent = fileStore.length + ' ไฟล์ · ' + rawData.length + ' rows';
+    alert('✅ บันทึกขึ้น Firebase สำเร็จ');
+  } catch(e) { setFbStatus('err'); alert('ผิดพลาด: ' + e.message); }
+}
+
+async function fbLoad() {
+  if (!window._fbReady) return alert('Firebase ยังไม่พร้อม');
+  setFbStatus('busy');
+  try {
+    const data = await window._fbLoad();
+    if (!data || !data.files || !data.files.length) { setFbStatus('ok'); return alert('ไม่พบข้อมูลใน Firebase'); }
+    fileStore = data.files;
+    document.getElementById('fileBadge').textContent = fileStore.length;
+    if (fileStore.length) setActiveFile(fileStore[fileStore.length-1].key);
+    setFbStatus('ok');
+    document.getElementById('fbRemoteInfo').textContent = fileStore.length + ' ไฟล์ · ' + (data.savedAt ? new Date(data.savedAt).toLocaleString('th-TH') : '—');
+    alert('✅ โหลดสำเร็จ — ' + fileStore.length + ' ไฟล์');
+  } catch(e) { setFbStatus('err'); alert('ผิดพลาด: ' + e.message); }
+}
+
+async function fbDeleteAll() {
+  if (!window._fbReady) return;
+  if (!confirm('ลบข้อมูลทั้งหมดจาก Firebase?')) return;
+  setFbStatus('busy');
+  try { await window._fbDelete(); setFbStatus('ok'); alert('✅ ลบแล้ว'); } catch(e) { setFbStatus('err'); }
+}
+
+async function autoFbSaveFile(entry) {
+  if (!window._fbReady) return;
+  try { await window._fbSave({savedAt: new Date().toISOString(), files: fileStore}); } catch {}
+}
+
+document.addEventListener('fbReady', () => {
+  setFbStatus('ok');
+  window._fbLoad().then(data => {
+    if (data && data.files && data.files.length) {
+      fileStore = data.files;
+      document.getElementById('fileBadge').textContent = fileStore.length;
+      setActiveFile(fileStore[fileStore.length-1].key);
+      document.getElementById('fbRemoteInfo').textContent = fileStore.length + ' ไฟล์';
+    }
+  }).catch(() => {});
+});
+</script>
+</body>
+</html>
